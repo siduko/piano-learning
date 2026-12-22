@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.3.0 — 2026-12-22
+
+- feat: nhận file PDF và hướng dẫn chuyển sang .mxl bằng Audiveris (1d7518f)
+
 ## v0.2.0 — 2026-12-22
 
 - chore: thêm skill /implement và /release (8f56758)
