@@ -1,0 +1,14 @@
+# Changelog
+
+## v0.2.0 — 2026-12-22
+
+- chore: thêm skill /implement và /release (8f56758)
+- feat: thiết kế lại giao diện — bài học từng bước, trang chủ tương tác, dải ô nhịp (2a184bd)
+- fix: chỉ tính kỷ lục cho lượt trọn bài, huỷ được lượt lặp đang chờ (4a83adf)
+- build(deps): Bump actions/setup-node from 4 to 7 (#4) (18b45ca)
+- build(deps): Bump actions/upload-artifact from 4 to 7 (#1) (efe4218)
+- build(deps): Bump actions/upload-pages-artifact from 3 to 5 (#3) (c4451b7)
+- build(deps): Bump actions/deploy-pages from 4 to 5 (#2) (c33bbd1)
+- build(deps): Bump pnpm/action-setup from 4 to 6 (#5) (03193c1)
+- feat: Piano Học — ứng dụng học piano (Next.js, MIDI, chấm điểm, thư viện, CI/CD) (a4e2622)
+
