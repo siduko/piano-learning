@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.4.0 — 2026-12-22
+
+- feat: hiệu ứng khi tập, bản đồ nhiệt và bóng ma, ba trò chơi, bản đồ lộ trình và huy hiệu (0cc1c56)
+
 ## v0.3.0 — 2026-12-22
 
 - feat: nhận file PDF và hướng dẫn chuyển sang .mxl bằng Audiveris (1d7518f)
