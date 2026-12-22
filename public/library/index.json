@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "name": "Danh mục công khai",
+  "updated": "2026-12-22",
+  "pieces": [
+    {
+      "id": "a-major-scale",
+      "title": "Gam La trưởng (3 thăng)",
+      "level": 3,
+      "url": "pieces/a-major-scale.json",
+      "format": "json",
+      "tags": [
+        "scales",
+        "accidentals",
+        "right-hand"
+      ],
+      "duration": 11
+    },
+    {
+      "id": "d-major-scale",
+      "title": "Gam Rê trưởng (2 thăng)",
+      "level": 3,
+      "url": "pieces/d-major-scale.json",
+      "format": "json",
+      "tags": [
+        "scales",
+        "accidentals",
+        "right-hand"
+      ],
+      "duration": 11
+    },
+    {
+      "id": "frere-jacques",
+      "title": "Frère Jacques",
+      "composer": "Dân ca Pháp",
+      "level": 1,
+      "url": "pieces/frere-jacques.json",
+      "format": "json",
+      "tags": [
+        "reading",
+        "right-hand"
+      ],
+      "duration": 19
+    },
+    {
+      "id": "ode-to-joy-full",
+      "title": "Ode to Joy (đầy đủ 16 ô nhịp)",
+      "composer": "L. v. Beethoven",
+      "level": 2,
+      "url": "pieces/ode-to-joy-full.json",
+      "format": "json",
+      "tags": [
+        "both-hands",
+        "reading"
+      ],
+      "duration": 36
+    }
+  ]
+}

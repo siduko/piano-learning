@@ -1,0 +1,53 @@
+{
+  "name": "piano-learning",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "npx serve out",
+    "lint": "eslint src tests",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "library:seed": "node scripts/seed-library.mjs && node scripts/build-catalog.mjs",
+    "library:build": "node scripts/build-catalog.mjs",
+    "verify": "pnpm typecheck && pnpm lint && pnpm test && pnpm build",
+    "release": "node scripts/release.mjs"
+  },
+  "dependencies": {
+    "@tonejs/midi": "^2.0.28",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "cn": "^0.5.2",
+    "fflate": "^0.8.4",
+    "idb-keyval": "^6.3.0",
+    "lucide-react": "^1.94.0",
+    "next": "16.5.3",
+    "next-themes": "^0.4.6",
+    "radix-ui": "^1.9.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "sonner": "^2.0.8",
+    "tailwind-merge": "^3.7.3",
+    "tslib": "^2.9.1",
+    "tw-animate-css": "^1.5.0",
+    "vexflow": "^5.12.0",
+    "zustand": "^5.1.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^10",
+    "eslint-config-next": "16.5.3",
+    "jsdom": "^31.3.0",
+    "tailwindcss": "4.3.3",
+    "typescript": "^5",
+    "vitest": "^5.1.2"
+  },
+  "packageManager": "pnpm@10.33.0",
+  "engines": {
+    "node": ">=22.18"
+  }
+}

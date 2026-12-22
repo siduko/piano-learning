@@ -1,0 +1,14 @@
+{
+  "name": "Piano Học – từ cơ bản đến nâng cao",
+  "short_name": "Piano Học",
+  "description": "Học piano trực quan, kết nối đàn Yamaha P-45 qua USB-MIDI, chấm điểm và gợi ý cải thiện.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#14141c",
+  "theme_color": "#5b4bd8",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

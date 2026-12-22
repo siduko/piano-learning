@@ -1,0 +1,214 @@
+"use client";
+
+import { useRef } from "react";
+import { Download, RotateCcw, Upload } from "lucide-react";
+import { toast } from "sonner";
+import { MidiPanel } from "@/components/midi-panel";
+import { Segmented } from "@/components/segmented";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Slider } from "@/components/ui/slider";
+import { Switch } from "@/components/ui/switch";
+import { blip, unlockAudio } from "@/lib/audio/synth";
+import { midiOut, useMidi } from "@/lib/input/midi";
+import { useProgress } from "@/lib/store/progress";
+import { useSettings } from "@/lib/store/settings";
+
+export default function SettingsPage() {
+  const s = useSettings();
+  const outputs = useMidi((m) => m.outputs);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  const exportData = () => {
+    const data = { settings: { ...s, set: undefined, reset: undefined }, progress: useProgress.getState() };
+    const blob = new Blob([JSON.stringify(data, (k, v) => (typeof v === "function" ? undefined : v), 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "piano-hoc-backup.json";
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
+
+  const importData = async (f: File) => {
+    try {
+      const d = JSON.parse(await f.text());
+      if (d.progress) useProgress.setState(d.progress);
+      if (d.settings) useSettings.setState(d.settings);
+      toast.success("Đã khôi phục dữ liệu");
+    } catch {
+      toast.error("File sao lưu không hợp lệ");
+    }
+  };
+
+  return (
+    <div className="mx-auto max-w-3xl space-y-6 p-4 md:p-8">
+      <h1 className="text-3xl font-bold">Cài đặt</h1>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Kết nối đàn (Yamaha P-45)</CardTitle>
+          <CardDescription>Web MIDI qua cáp USB — không cần cài driver trên Android/ChromeOS/macOS; Windows dùng driver USB-MIDI chuẩn.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <MidiPanel />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Âm thanh</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-5">
+          <Row label="Âm lượng ứng dụng">
+            <Slider className="w-48" min={0} max={1} step={0.05} value={[s.volume]} onValueChange={(v) => s.set({ volume: v[0] })} />
+          </Row>
+          <Row label="Âm lượng metronome">
+            <Slider className="w-48" min={0} max={1} step={0.05} value={[s.metronomeVolume]} onValueChange={(v) => s.set({ metronomeVolume: v[0] })} />
+          </Row>
+          <Row label="Phát tiếng piano của ứng dụng khi bấm phím" hint="Tự động: chỉ phát khi bấm phím trên màn hình/bàn phím máy tính (đàn thật đã có loa).">
+            <Segmented
+              value={s.soundOnInput}
+              onChange={(v) => s.set({ soundOnInput: v })}
+              options={[
+                { value: "auto", label: "Tự động" },
+                { value: "on", label: "Luôn bật" },
+                { value: "off", label: "Tắt" },
+              ]}
+            />
+          </Row>
+          <Row label="Gửi bản mẫu ra loa của đàn (MIDI OUT)" hint={outputs.length ? "Chọn cổng ra của đàn bên dưới." : "Cần kết nối đàn để có cổng ra."}>
+            <div className="flex items-center gap-2">
+              <Switch checked={s.demoToPiano} onCheckedChange={(v) => s.set({ demoToPiano: v })} disabled={!outputs.length} />
+              <select
+                className="rounded-md border bg-background px-2 py-1 text-sm"
+                value={s.midiOutId}
+                disabled={!outputs.length}
+                onChange={(e) => s.set({ midiOutId: e.target.value })}
+              >
+                <option value="">— chọn —</option>
+                {outputs.map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {o.name}
+                  </option>
+                ))}
+              </select>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={!s.midiOutId}
+                onClick={() => {
+                  const o = midiOut(s.midiOutId);
+                  o.on(60, 80);
+                  setTimeout(() => o.off(60), 400);
+                }}
+              >
+                Thử
+              </Button>
+            </div>
+          </Row>
+          <Button size="sm" variant="outline" onClick={async () => { await unlockAudio(); blip("done"); }}>
+            Thử âm thanh
+          </Button>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Hiển thị</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-5">
+          <Row label="Giao diện">
+            <Segmented
+              value={s.theme}
+              onChange={(v) => s.set({ theme: v })}
+              options={[
+                { value: "system", label: "Theo hệ thống" },
+                { value: "light", label: "Sáng" },
+                { value: "dark", label: "Tối" },
+              ]}
+            />
+          </Row>
+          <Row label="Nhãn trên phím">
+            <Segmented
+              value={s.noteLabels}
+              onChange={(v) => s.set({ noteLabels: v })}
+              options={[
+                { value: "none", label: "Chỉ Đô" },
+                { value: "letter", label: "C D E" },
+                { value: "solfege", label: "Đô Rê Mi" },
+              ]}
+            />
+          </Row>
+          <Row label="Phạm vi bàn phím" hint="Tự động sẽ ôm sát bản nhạc. Chọn 88 nếu bạn muốn giống đàn thật.">
+            <Segmented
+              value={String(s.keyboardRange)}
+              onChange={(v) => s.set({ keyboardRange: v === "auto" ? "auto" : (Number(v) as 49 | 61 | 88) })}
+              options={[
+                { value: "auto", label: "Tự động" },
+                { value: "49", label: "49" },
+                { value: "61", label: "61" },
+                { value: "88", label: "88" },
+              ]}
+            />
+          </Row>
+          <Row label="Hiện số ngón tay">
+            <Switch checked={s.showFingers} onCheckedChange={(v) => s.set({ showFingers: v })} />
+          </Row>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Hiệu chỉnh độ trễ</CardTitle>
+          <CardDescription>
+            Nếu báo cáo luôn cho thấy bạn “trễ” hoặc “sớm” đều đặn, hãy bù ở đây. Dương = thiết bị trễ → ứng dụng trừ bớt khi chấm.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Row label={`Bù ${s.latencyMs} ms`}>
+            <Slider className="w-56" min={-150} max={250} step={5} value={[s.latencyMs]} onValueChange={(v) => s.set({ latencyMs: v[0] })} />
+          </Row>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Dữ liệu</CardTitle>
+          <CardDescription>Tiến độ và cài đặt lưu trong trình duyệt của bạn. Bản nhạc nhập vào lưu ở IndexedDB.</CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-wrap gap-2">
+          <Button variant="outline" onClick={exportData}>
+            <Download className="size-4" /> Sao lưu
+          </Button>
+          <Button variant="outline" onClick={() => fileRef.current?.click()}>
+            <Upload className="size-4" /> Khôi phục
+          </Button>
+          <input ref={fileRef} type="file" accept=".json" className="hidden" onChange={(e) => e.target.files?.[0] && importData(e.target.files[0])} />
+          <Button
+            variant="destructive"
+            onClick={() => {
+              if (confirm("Xoá toàn bộ tiến độ luyện tập?")) {
+                useProgress.getState().reset();
+                toast("Đã xoá tiến độ");
+              }
+            }}
+          >
+            <RotateCcw className="size-4" /> Xoá tiến độ
+          </Button>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+function Row({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="max-w-sm">
+        <p className="text-sm font-medium">{label}</p>
+        {hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
+      </div>
+      {children}
+    </div>
+  );
+}
