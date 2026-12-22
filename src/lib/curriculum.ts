@@ -443,7 +443,7 @@ export const LESSONS: Lesson[] = [
     concepts: [
       {
         title: "Thư viện của bạn",
-        body: "Xuất file .mid hoặc .musicxml/.mxl từ MuseScore, Finale, Sibelius hoặc tải từ các nguồn nhạc công cộng, rồi nhập vào Thư viện. Danh mục công khai trên GitHub Pages cũng có thể thêm bằng URL.",
+        body: "Xuất file .mid hoặc .musicxml/.mxl từ MuseScore, Finale, Sibelius hoặc tải từ các nguồn nhạc công cộng, rồi nhập vào Thư viện. Bản PDF cần chuyển sang .mxl bằng Audiveris trước (xem Thư viện → Nhập nhạc). Danh mục công khai trên GitHub Pages cũng có thể thêm bằng URL.",
       },
     ],
     exercises: [{ kind: "link", href: "/library", label: "Mở Thư viện" }],

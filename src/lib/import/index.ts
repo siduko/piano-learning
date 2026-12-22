@@ -26,8 +26,18 @@ function uniqueId(base: string) {
 
 export type ImportFormat = "json" | "midi" | "musicxml";
 
+/** PDF chỉ là hình ảnh bản nhạc: phải chuyển sang MusicXML trước khi nhập. */
+export class PdfImportError extends Error {
+  constructor(readonly fileName: string) {
+    super("File PDF cần chuyển sang .mxl trước khi nhập");
+    this.name = "PdfImportError";
+  }
+}
+
 export function detectFormat(name: string, head?: Uint8Array): ImportFormat {
   const n = name.toLowerCase();
+  const pdfHead = head && head[0] === 0x25 && head[1] === 0x50 && head[2] === 0x44 && head[3] === 0x46; // %PDF
+  if (n.endsWith(".pdf") || pdfHead) throw new PdfImportError(name);
   if (/\.(mid|midi|kar)$/.test(n)) return "midi";
   if (/\.(mxl|musicxml|xml)$/.test(n)) return "musicxml";
   if (/\.json$/.test(n)) return "json";

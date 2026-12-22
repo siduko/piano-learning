@@ -5,12 +5,15 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Download, FileUp, Globe, Link2, Play, Plus, Search, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { PdfImportGuide } from "@/components/pdf-import-guide";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   DEFAULT_CATALOG_URL,
+  PdfImportError,
   addFromCatalog,
   entryUrl,
   fetchCatalog,
@@ -43,6 +46,7 @@ export default function LibraryPage() {
   const [busy, setBusy] = useState(false);
   const drop = useRef<HTMLLabelElement>(null);
   const [over, setOver] = useState(false);
+  const [pdfs, setPdfs] = useState<string[]>([]);
 
   const refresh = useCallback(() => listImported().then(setImported), []);
   useEffect(() => {
@@ -77,14 +81,17 @@ export default function LibraryPage() {
   const files = async (list: FileList | File[]) => {
     setBusy(true);
     let last: Piece | null = null;
+    const skipped: string[] = [];
     for (const f of Array.from(list)) {
       try {
         last = await importFile(f);
         toast.success(`Đã nhập “${last.title}” (${last.notes.length} nốt)`);
       } catch (e) {
-        toast.error(`${f.name}: ${e instanceof Error ? e.message : "lỗi không xác định"}`);
+        if (e instanceof PdfImportError) skipped.push(f.name);
+        else toast.error(`${f.name}: ${e instanceof Error ? e.message : "lỗi không xác định"}`);
       }
     }
+    setPdfs(skipped);
     await refresh();
     setBusy(false);
     if (last && list.length === 1) router.push(`/practice?piece=${last.id}`);
@@ -100,7 +107,8 @@ export default function LibraryPage() {
       await refresh();
       router.push(`/practice?piece=${p.id}`);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Không nhập được. Máy chủ cần bật CORS.");
+      if (e instanceof PdfImportError) setPdfs([e.fileName]);
+      else toast.error(e instanceof Error ? e.message : "Không nhập được. Máy chủ cần bật CORS.");
     } finally {
       setBusy(false);
     }
@@ -261,12 +269,12 @@ export default function LibraryPage() {
             <FileUp className="size-8 text-muted-foreground" />
             <p className="font-medium">{busy ? "Đang xử lý…" : "Thả file vào đây hoặc chạm để chọn"}</p>
             <p className="text-sm text-muted-foreground">
-              Hỗ trợ <b>.mid</b>, <b>.musicxml</b>, <b>.mxl</b>, <b>.json</b> (định dạng của ứng dụng)
+              Hỗ trợ <b>.mid</b>, <b>.musicxml</b>, <b>.mxl</b>, <b>.json</b> (định dạng của ứng dụng). Có file PDF? Xem hướng dẫn bên dưới.
             </p>
             <input
               type="file"
               multiple
-              accept=".mid,.midi,.kar,.musicxml,.xml,.mxl,.json"
+              accept=".mid,.midi,.kar,.musicxml,.xml,.mxl,.json,.pdf"
               className="hidden"
               onChange={(e) => e.target.files && void files(e.target.files)}
             />
@@ -288,6 +296,11 @@ export default function LibraryPage() {
           </div>
 
           <div className="rounded-lg border bg-muted/40 p-4 text-sm text-muted-foreground">
+            <p className="mb-1 font-medium text-foreground">Nhập bản nhạc PDF</p>
+            <PdfImportGuide />
+          </div>
+
+          <div className="rounded-lg border bg-muted/40 p-4 text-sm text-muted-foreground">
             <p className="mb-1 font-medium text-foreground">Lấy nhạc ở đâu?</p>
             <ul className="list-disc space-y-1 pl-5">
               <li>MuseScore: mở bản nhạc → Tệp → Xuất → MusicXML hoặc MIDI.</li>
@@ -299,6 +312,20 @@ export default function LibraryPage() {
           </div>
         </TabsContent>
       </Tabs>
+
+      <Dialog open={pdfs.length > 0} onOpenChange={(open) => !open && setPdfs([])}>
+        <DialogContent className="max-h-[85vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Chuyển PDF sang .mxl</DialogTitle>
+            <DialogDescription className="break-words">
+              {pdfs.join(", ")}: PDF chỉ là hình ảnh, ứng dụng không đọc được nốt trong đó.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="text-sm text-muted-foreground">
+            <PdfImportGuide />
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

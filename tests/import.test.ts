@@ -2,7 +2,7 @@
 import { Midi } from "@tonejs/midi";
 import { describe, expect, it } from "vitest";
 import { zipSync, strToU8 } from "fflate";
-import { parseBytes, detectFormat } from "../src/lib/import";
+import { parseBytes, detectFormat, PdfImportError } from "../src/lib/import";
 import { parseMusicXml } from "../src/lib/import/musicxml";
 import { fromPieceFile, toPieceFile } from "../src/lib/import/piece-file";
 import { BUILTIN_PIECES } from "../src/lib/music/pieces";
@@ -77,6 +77,15 @@ describe("MIDI", () => {
     expect(p.notes.find((n) => n.midi === 72)!.hand).toBe("right");
     expect(p.notes.find((n) => n.midi === 48)!.hand).toBe("left");
     expect(p.notes.find((n) => n.midi === 48)!.start).toBe(1);
+  });
+});
+
+describe("PDF", () => {
+  const pdf = new TextEncoder().encode("%PDF-1.7\n");
+  it("is recognised by extension or content and asks for conversion", () => {
+    expect(() => detectFormat("Fur Elise.PDF")).toThrow(PdfImportError);
+    expect(() => parseBytes(pdf, "download")).toThrow(PdfImportError);
+    expect(() => parseBytes(pdf, "score.pdf")).toThrow(PdfImportError);
   });
 });
 

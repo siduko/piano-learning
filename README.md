@@ -12,7 +12,7 @@
 | **Chấm điểm & huấn luyện viên** | điểm 0–100 + sao, độ lệch nhịp trung bình, độ đều nhịp (ms), điểm từng ô nhịp/tay, nốt hay sót; gợi ý có nút áp dụng ngay (lặp đoạn yếu, giảm/tăng tốc, tập riêng tay yếu, bù độ trễ…). |
 | **Bài kiểm tra** | đọc nốt khoá Sol/Fa, tìm phím theo tên, quãng, hợp âm. |
 | **Đọc nhạc nhanh** | tạo bài ngẫu nhiên theo độ khó/tay/giọng — luyện đọc “mọi bản nhạc”. |
-| **Thư viện** | bài dựng sẵn · **nhập** `.mid`, `.musicxml`, `.mxl`, `.json` (kéo-thả hoặc URL) · **danh mục công khai** phát hành qua GitHub Pages (`/library/index.json`) và có thể thêm nguồn danh mục của người khác. |
+| **Thư viện** | bài dựng sẵn · **nhập** `.mid`, `.musicxml`, `.mxl`, `.json` (kéo-thả hoặc URL) · bản **PDF** chuyển sang `.mxl` bằng [Audiveris](https://github.com/Audiveris/audiveris) (có hướng dẫn trong app) · **danh mục công khai** phát hành qua GitHub Pages (`/library/index.json`) và có thể thêm nguồn danh mục của người khác. |
 | **Tiến độ** | chuỗi ngày, thời gian luyện, điểm theo kỹ năng, gợi ý bài tiếp theo trên trang chủ. |
 
 ## Kết nối Yamaha P-45
