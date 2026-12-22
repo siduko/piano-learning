@@ -14,9 +14,11 @@ interface Props {
   hi: number;
   ref?: React.Ref<FallingHandle>;
   className?: string;
+  /** các lần bấm của lượt tốt nhất, [beat, midi] */
+  ghost?: [number, number][];
 }
 
-export function FallingNotes({ engine, lo, hi, ref, className }: Props) {
+export function FallingNotes({ engine, lo, hi, ref, className, ghost }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const size = useRef({ w: 0, h: 0, dpr: 1 });
   const shown = useRef<number | null>(null);
@@ -127,6 +129,23 @@ export function FallingNotes({ engine, lo, hi, ref, className }: Props) {
           ctx.textAlign = "center";
           ctx.fillText(String(n.finger), x + nw / 2, yb - 5);
         }
+      }
+      // bóng ma: hình thoi tại thời điểm lượt tốt nhất đã bấm
+      ctx.globalAlpha = 0.85;
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = css.getPropertyValue("--foreground");
+      for (const [b, midi] of ghost ?? []) {
+        const g = kb.byMidi.get(midi);
+        if (!g || b < beat - 0.3 || b > beat + visible) continue;
+        const x = ((g.left + g.width / 2) / 100) * w;
+        const yy = y(b);
+        ctx.beginPath();
+        ctx.moveTo(x, yy - 7);
+        ctx.lineTo(x + 7, yy);
+        ctx.lineTo(x, yy + 7);
+        ctx.lineTo(x - 7, yy);
+        ctx.closePath();
+        ctx.stroke();
       }
       ctx.globalAlpha = 1;
       // đường chạm

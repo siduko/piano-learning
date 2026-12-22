@@ -1,7 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { CheckCircle2, Circle, Clock, Lock } from "lucide-react";
+import { Badges } from "@/components/learn/badges";
+import { DailyGoal } from "@/components/learn/daily-goal";
+import { SkillMap } from "@/components/learn/skill-map";
+import { Segmented } from "@/components/segmented";
 import { Badge } from "@/components/ui/badge";
 import { LESSONS, LEVELS, lessonProgress } from "@/lib/curriculum";
 import { useProgress } from "@/lib/store/progress";
@@ -10,6 +15,7 @@ import type { Level } from "@/lib/music/types";
 
 export default function LearnPage() {
   const { pieces, lessonsDone } = useProgress();
+  const [view, setView] = useState<"map" | "list">("map");
   const firstOpen = LESSONS.find((l) => !lessonProgress(l, pieces, lessonsDone).complete)?.id;
 
   return (
@@ -21,7 +27,19 @@ export default function LearnPage() {
         </p>
       </header>
 
-      {([1, 2, 3, 4, 5, 6] as Level[]).map((lv) => (
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <DailyGoal />
+        <Segmented
+          value={view}
+          onChange={setView}
+          options={[
+            { value: "map", label: "Bản đồ" },
+            { value: "list", label: "Danh sách" },
+          ]}
+        />
+      </div>
+
+      {view === "map" ? <SkillMap /> : ([1, 2, 3, 4, 5, 6] as Level[]).map((lv) => (
         <section key={lv} className="space-y-3">
           <div>
             <h2 className="text-xl font-semibold">{LEVELS[lv].name}</h2>
@@ -63,6 +81,7 @@ export default function LearnPage() {
           </div>
         </section>
       ))}
+      <Badges />
       <p className="flex items-center gap-2 text-xs text-muted-foreground">
         <Lock className="size-3" /> Bạn có thể học bất kỳ bài nào, không bị khoá thứ tự.
       </p>

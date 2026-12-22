@@ -3,6 +3,7 @@
 import { useRef } from "react";
 import { Download, RotateCcw, Upload } from "lucide-react";
 import { toast } from "sonner";
+import { useEffectsOn } from "@/components/fx-canvas";
 import { MidiPanel } from "@/components/midi-panel";
 import { Segmented } from "@/components/segmented";
 import { Button } from "@/components/ui/button";
@@ -11,16 +12,18 @@ import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { blip, unlockAudio } from "@/lib/audio/synth";
 import { midiOut, useMidi } from "@/lib/input/midi";
+import { useInsights } from "@/lib/store/insights";
 import { useProgress } from "@/lib/store/progress";
 import { useSettings } from "@/lib/store/settings";
 
 export default function SettingsPage() {
   const s = useSettings();
+  const effects = useEffectsOn();
   const outputs = useMidi((m) => m.outputs);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const exportData = () => {
-    const data = { settings: { ...s, set: undefined, reset: undefined }, progress: useProgress.getState() };
+    const data = { settings: { ...s, set: undefined, reset: undefined }, progress: useProgress.getState(), insights: useInsights.getState() };
     const blob = new Blob([JSON.stringify(data, (k, v) => (typeof v === "function" ? undefined : v), 2)], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
@@ -34,6 +37,7 @@ export default function SettingsPage() {
       const d = JSON.parse(await f.text());
       if (d.progress) useProgress.setState(d.progress);
       if (d.settings) useSettings.setState(d.settings);
+      if (d.insights) useInsights.setState(d.insights);
       toast.success("Đã khôi phục dữ liệu");
     } catch {
       toast.error("File sao lưu không hợp lệ");
@@ -151,6 +155,12 @@ export default function SettingsPage() {
               ]}
             />
           </Row>
+          <Row label="Hiệu ứng khi tập" hint="Tia sáng, combo, pháo giấy. Chỉ là hình ảnh. Mặc định tắt nếu máy bạn bật giảm chuyển động.">
+            <Switch checked={effects} onCheckedChange={(v) => s.set({ effects: v })} />
+          </Row>
+          <Row label={`Mục tiêu mỗi ngày: ${s.dailyGoalMin} phút`}>
+            <Slider className="w-48" min={5} max={60} step={5} value={[s.dailyGoalMin]} onValueChange={(v) => s.set({ dailyGoalMin: v[0] })} />
+          </Row>
           <Row label="Hiện số ngón tay">
             <Switch checked={s.showFingers} onCheckedChange={(v) => s.set({ showFingers: v })} />
           </Row>
@@ -189,6 +199,7 @@ export default function SettingsPage() {
             onClick={() => {
               if (confirm("Xoá toàn bộ tiến độ luyện tập?")) {
                 useProgress.getState().reset();
+                useInsights.getState().reset();
                 toast("Đã xoá tiến độ");
               }
             }}

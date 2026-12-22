@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { BarChart3, GraduationCap, Home, Library, Piano, Settings, Eye } from "lucide-react";
+import { BarChart3, Gamepad2, GraduationCap, Home, Library, Piano, Settings, Eye } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { hydrateStores, useHydrated } from "@/lib/hooks";
 import { useMidi } from "@/lib/input/midi";
@@ -20,6 +20,7 @@ const NAV = [
   { href: "/learn", label: "Lộ trình", icon: GraduationCap },
   { href: "/reading", label: "Đọc nhạc", icon: Eye },
   { href: "/library", label: "Thư viện", icon: Library },
+  { href: "/games", label: "Trò chơi", icon: Gamepad2 },
   { href: "/progress", label: "Tiến độ", icon: BarChart3 },
   { href: "/settings", label: "Cài đặt", icon: Settings },
 ];
@@ -114,7 +115,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {children}
         </main>
         {!immersive ? (
-          <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-6 border-t bg-background/95 backdrop-blur lg:hidden">
+          <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-7 border-t bg-background/95 backdrop-blur lg:hidden">
             {NAV.map(({ href, label, icon: Icon }) => (
               <Link
                 key={href}

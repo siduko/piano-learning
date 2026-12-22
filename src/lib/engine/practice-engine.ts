@@ -39,12 +39,25 @@ export interface WaitSummary {
   seconds: number;
 }
 
+export interface HitSample {
+  beat: number;
+  /** ms; dương = trễ */
+  deltaMs: number;
+  velocity: number;
+  hand: Hand;
+  source: NoteEvent["source"];
+}
+
 export interface FinishResult {
   mode: Mode;
   score: number;
   stars: 0 | 1 | 2 | 3;
   report?: Report;
   wait?: WaitSummary;
+  /** play mode: từng nốt đánh đúng */
+  hits?: HitSample[];
+  /** play mode: mọi lần bấm, [beat, midi] */
+  presses?: [number, number][];
   seconds: number;
   /** chỉ tập một phần bài (một tay / đoạn lặp) → không tính kỷ lục */
   partial: boolean;
@@ -58,7 +71,7 @@ export interface KeyHint {
 }
 
 export type JudgeEvent =
-  | { kind: "hit"; midi: number; grade: Exclude<Grade, "miss">; delta: number }
+  | { kind: "hit"; midi: number; grade: Exclude<Grade, "miss">; delta: number; hand: Hand }
   | { kind: "miss"; midi: number }
   | { kind: "extra"; midi: number };
 
@@ -88,6 +101,8 @@ export class PracticeEngine {
   private gi = 0;
   private satisfied = new Set<number>();
   private wrong = 0;
+  private hits: HitSample[] = [];
+  private presses: [number, number][] = [];
   private startedAt = 0;
   private nextNote = 0;
   private nextClick = 0;
@@ -149,6 +164,8 @@ export class PracticeEngine {
     this.results.clear();
     this.flashes.clear();
     this.wrong = 0;
+    this.hits = [];
+    this.presses = [];
     this.satisfied.clear();
     this.gi = 0;
     this.nextNote = 0;
@@ -237,10 +254,13 @@ export class PracticeEngine {
     if (mode === "play" && this.judge && this.status === "running") {
       const tSec = (ev.t - this.t0) / 1000 - this.cfg.latencyMs / 1000;
       const r: NoteOnResult = this.judge.noteOn(ev.midi, tSec);
+      this.presses.push([this.fromBeat + tSec / this.spb, ev.midi]);
       if (r.kind === "hit") {
         this.results.set(r.note.id, r.grade);
         this.flash(ev.midi, r.grade, ev.t);
-        this.handlers.onJudge?.({ kind: "hit", midi: ev.midi, grade: r.grade, delta: r.delta });
+        const { beat, hand } = r.note;
+        this.hits.push({ beat, hand, deltaMs: Math.round(r.delta * 1000), velocity: ev.velocity, source: ev.source });
+        this.handlers.onJudge?.({ kind: "hit", midi: ev.midi, grade: r.grade, delta: r.delta, hand });
       } else {
         this.flash(ev.midi, "extra", ev.t);
         this.handlers.onJudge?.({ kind: "extra", midi: ev.midi });
@@ -248,10 +268,11 @@ export class PracticeEngine {
     } else if (mode === "wait" && this.status === "running") {
       const g = this.groups[this.gi];
       if (!g) return;
-      if (g.notes.some((n) => n.midi === ev.midi)) {
+      const target = g.notes.find((n) => n.midi === ev.midi);
+      if (target) {
         this.satisfied.add(ev.midi);
         this.flash(ev.midi, "perfect", ev.t);
-        this.handlers.onJudge?.({ kind: "hit", midi: ev.midi, grade: "perfect", delta: 0 });
+        this.handlers.onJudge?.({ kind: "hit", midi: ev.midi, grade: "perfect", delta: 0, hand: target.hand });
         if (g.notes.every((n) => this.satisfied.has(n.midi))) {
           this.satisfied.clear();
           this.gi++;
@@ -273,7 +294,7 @@ export class PracticeEngine {
     if (this.cfg.mode === "play" && this.judge) {
       const report = this.judge.finish();
       for (const [id, r] of this.judge.results) this.results.set(id, r.grade);
-      result = { mode: "play", score: report.score, stars: report.stars, report, seconds, partial };
+      result = { mode: "play", score: report.score, stars: report.stars, report, seconds, partial, hits: this.hits, presses: this.presses };
     } else if (this.cfg.mode === "wait") {
       const groups = this.groups.length;
       const score = groups ? Math.round((100 * groups) / (groups + this.wrong * 0.6)) : 0;

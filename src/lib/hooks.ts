@@ -3,6 +3,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { create } from "zustand";
 import { pianoInput } from "./input/piano-input";
+import { useInsights } from "./store/insights";
 import { useProgress } from "./store/progress";
 import { useSettings } from "./store/settings";
 
@@ -10,7 +11,7 @@ const useReady = create<{ ready: boolean }>(() => ({ ready: false }));
 
 /** Gọi một lần ở AppShell: nạp settings + progress từ localStorage. */
 export function hydrateStores() {
-  return Promise.all([useSettings.persist.rehydrate(), useProgress.persist.rehydrate()]).then(() =>
+  return Promise.all([useSettings.persist.rehydrate(), useProgress.persist.rehydrate(), useInsights.persist.rehydrate()]).then(() =>
     useReady.setState({ ready: true }),
   );
 }

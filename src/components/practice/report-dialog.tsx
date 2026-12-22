@@ -1,6 +1,10 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { Star, RotateCcw, X } from "lucide-react";
+import { Confetti } from "@/components/confetti";
+import { useEffectsOn } from "@/components/fx-canvas";
+import { TimingChart } from "@/components/practice/timing-chart";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -15,6 +19,8 @@ interface Props {
   onRetry: () => void;
   onApply: (a: CoachAction) => void;
   onNext?: () => void;
+  /** lượt này vượt kỷ lục cũ */
+  record?: boolean;
 }
 
 const TONE: Record<Suggestion["tone"], string> = {
@@ -23,7 +29,26 @@ const TONE: Record<Suggestion["tone"], string> = {
   warn: "border-warn/60 bg-warn/10",
 };
 
-function Ring({ score }: { score: number }) {
+/** Đếm từ 0 lên điểm thật. */
+function useCountUp(target: number, on: boolean) {
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    if (!on) return;
+    let raf = 0;
+    const start = performance.now();
+    const step = (now: number) => {
+      const p = Math.min(1, (now - start) / 900);
+      setN(Math.round(target * (1 - (1 - p) ** 3)));
+      if (p < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [target, on]);
+  return on ? n : target;
+}
+
+function Ring({ score: target, animate }: { score: number; animate: boolean }) {
+  const score = useCountUp(target, animate);
   const r = 52;
   const c = 2 * Math.PI * r;
   const color = score >= 85 ? "var(--good)" : score >= 60 ? "var(--warn)" : "var(--bad)";
@@ -48,7 +73,8 @@ function Ring({ score }: { score: number }) {
   );
 }
 
-export function ReportDialog({ result, suggestions, onClose, onRetry, onApply, onNext }: Props) {
+export function ReportDialog({ result, suggestions, onClose, onRetry, onApply, onNext, record }: Props) {
+  const effects = useEffectsOn();
   const open = !!result && result.mode !== "watch";
   const rep = result?.report;
   return (
@@ -56,6 +82,8 @@ export function ReportDialog({ result, suggestions, onClose, onRetry, onApply, o
       <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-xl">
         {result ? (
           <>
+            {record && effects ? <Confetti /> : null}
+            {record ? <p className={cn("text-center text-xl font-extrabold text-good", effects && "fx-pop")}>🏆 Kỷ lục mới!</p> : null}
             <DialogHeader>
               <DialogTitle>{result.score >= 90 ? "Xuất sắc!" : result.score >= 75 ? "Làm tốt lắm!" : result.score >= 50 ? "Khá ổn, cố thêm chút nữa" : "Cứ từ từ, luyện thêm nhé"}</DialogTitle>
               <DialogDescription>
@@ -64,13 +92,14 @@ export function ReportDialog({ result, suggestions, onClose, onRetry, onApply, o
             </DialogHeader>
 
             <div className="flex items-center gap-5">
-              <Ring score={result.score} />
+              <Ring score={result.score} animate={effects} />
               <div className="space-y-2">
                 <div className="flex gap-1">
                   {[1, 2, 3].map((i) => (
                     <Star
                       key={i}
-                      className={cn("size-7", i <= result.stars ? "fill-warn text-warn" : "text-muted-foreground/40")}
+                      className={cn("size-7", i <= result.stars ? "fill-warn text-warn" : "text-muted-foreground/40", effects && i <= result.stars && "fx-pop")}
+                      style={{ animationDelay: `${0.3 + i * 0.25}s` }}
                     />
                   ))}
                 </div>
@@ -136,6 +165,8 @@ export function ReportDialog({ result, suggestions, onClose, onRetry, onApply, o
                 </div>
               </div>
             ) : null}
+
+            {result.hits ? <TimingChart hits={result.hits} /> : null}
 
             {suggestions.length > 0 ? (
               <div className="space-y-2">

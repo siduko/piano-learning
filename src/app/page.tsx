@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { NoteStaff } from "@/components/home/note-staff";
+import { DailyGoal } from "@/components/learn/daily-goal";
 import { PianoKeyboard } from "@/components/piano-keyboard";
 import { Button } from "@/components/ui/button";
 import { unlockAudio } from "@/lib/audio/synth";
@@ -14,7 +15,7 @@ import { PIECE_BY_ID } from "@/lib/music/pieces";
 import type { Level } from "@/lib/music/types";
 import { nextLesson, recommend } from "@/lib/recommend";
 import { reviewQueue } from "@/lib/review";
-import { dayKey, streakDays, useProgress, type Attempt } from "@/lib/store/progress";
+import { useProgress, type Attempt } from "@/lib/store/progress";
 import { useSettings } from "@/lib/store/settings";
 import { cn } from "@/lib/utils";
 
@@ -31,7 +32,7 @@ function describe(id: string, history: Attempt[]) {
 
 export default function HomePage() {
   const ready = useHydrated();
-  const { pieces, lessonsDone, history, daily } = useProgress();
+  const { pieces, lessonsDone, history } = useProgress();
   const connected = useMidi((s) => s.inputs.length > 0);
   const labels = useSettings((s) => s.noteLabels);
   const pressed = usePressedKeys();
@@ -46,7 +47,6 @@ export default function HomePage() {
   const selected = LESSONS.find((l) => l.id === picked) ?? next ?? LESSONS[0];
   const reviews = ready ? reviewQueue(pieces) : [];
   const tips = recommend(pieces, lessonsDone, history, connected).filter((r) => r.id !== "next" && !r.id.startsWith("review-"));
-  const today = Math.round((daily[dayKey()] ?? 0) / 60);
 
   return (
     <div className="mx-auto max-w-6xl space-y-12 p-4 md:p-8">
@@ -71,12 +71,8 @@ export default function HomePage() {
           <div className="min-w-0 flex-1 basis-72">
             <p className="text-lg font-semibold">{next ? `Tiếp theo: ${next.title}` : "Bạn đã xong cả lộ trình"}</p>
             <p className="text-muted-foreground">{next ? `${next.minutes} phút · ${next.goal}` : "Chọn một bản nhạc để chơi tiếp."}</p>
-            {ready ? (
-              <p className="mt-1 text-sm text-muted-foreground">
-                Chuỗi {streakDays(daily)} ngày · hôm nay {today} phút
-              </p>
-            ) : null}
           </div>
+          <DailyGoal />
           <Button asChild size="lg" className="h-13 px-7">
             <Link href={next ? `/learn/${next.id}/` : "/library"}>{next ? "Vào bài học" : "Mở thư viện"}</Link>
           </Button>

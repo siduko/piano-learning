@@ -20,6 +20,11 @@ export interface SettingsState {
   demoToPiano: boolean;
   showFingers: boolean;
   catalogs: string[];
+  /** hiệu ứng hình ảnh khi tập; null = theo cài đặt "giảm chuyển động" của hệ thống */
+  effects: boolean | null;
+  /** hiện "bóng ma" của lượt tốt nhất */
+  ghost: boolean;
+  dailyGoalMin: number;
   set: (patch: Partial<Omit<SettingsState, "set" | "reset">>) => void;
   reset: () => void;
 }
@@ -36,6 +41,9 @@ const defaults = {
   demoToPiano: false,
   showFingers: true,
   catalogs: [] as string[],
+  effects: null as boolean | null,
+  ghost: false,
+  dailyGoalMin: 15,
 };
 
 export const useSettings = create<SettingsState>()(

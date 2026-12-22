@@ -11,6 +11,8 @@ import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { FallingNotes, type FallingHandle } from "@/components/falling-notes";
 import { MidiChip } from "@/components/app-shell";
+import { FxCanvas, useEffectsOn, type FxHandle } from "@/components/fx-canvas";
+import { ComboHud } from "@/components/practice/combo-hud";
 import { PianoKeyboard, type FlashKind, type KeyMark } from "@/components/piano-keyboard";
 import { Segmented } from "@/components/segmented";
 import { SheetMusic, type SheetHandle } from "@/components/sheet-music";
@@ -33,6 +35,9 @@ import type { Piece } from "@/lib/music/types";
 import { LESSONS, nextLessonAfter } from "@/lib/curriculum";
 import { loadPiece } from "@/lib/piece-source";
 import { coach, type CoachAction } from "@/lib/scoring/coach";
+import { hitsUntil } from "@/lib/insights";
+import { comboStep, NO_COMBO } from "@/lib/scoring/combo";
+import { useInsights } from "@/lib/store/insights";
 import { useProgress } from "@/lib/store/progress";
 import { useSettings } from "@/lib/store/settings";
 import { cn } from "@/lib/utils";
@@ -74,6 +79,16 @@ function Stage({ piece, initialMode, lesson }: { piece: Piece; initialMode?: Mod
   const addAttempt = useProgress((s) => s.addAttempt);
   const stat = useProgress((s) => s.pieces[piece.id]);
   const pressed = usePressedKeys();
+  const effects = useEffectsOn();
+  const heat = useInsights((s) => s.heat[piece.id]);
+  const ghostRun = useInsights((s) => s.ghosts[piece.id]);
+  const addHeat = useInsights((s) => s.addHeat);
+  const offerGhost = useInsights((s) => s.offerGhost);
+  const [combo, setCombo] = useState(NO_COMBO);
+  const [record, setRecord] = useState(false);
+  const [race, setRace] = useState({ me: 0, ghost: 0 });
+  const fxRef = useRef<FxHandle>(null);
+  const myHits = useRef(0);
 
   const hasRight = piece.notes.some((n) => n.hand === "right");
   const hasLeft = piece.notes.some((n) => n.hand === "left");
@@ -116,6 +131,8 @@ function Stage({ piece, initialMode, lesson }: { piece: Piece; initialMode?: Mod
   );
 
   const [engine] = useState(() => new PracticeEngine(cfg));
+  // bóng ma chỉ so kè được ở lượt trọn bài
+  const ghost = settings.ghost && mode === "play" && hands === "both" && !loop ? ghostRun : undefined;
 
   // đồng bộ cấu hình xuống engine (dừng nếu đang chạy)
   useEffect(() => {
@@ -132,6 +149,11 @@ function Stage({ piece, initialMode, lesson }: { piece: Piece; initialMode?: Mod
           const bar = measureOf(piece, engine.getBeat());
           setWrongBars((s) => new Set(s).add(bar));
         }
+        setCombo((c) => comboStep(c, e));
+        if (e.kind === "hit") {
+          myHits.current++;
+          if (effects) fxRef.current?.burst(e.midi, `--hand-${e.hand}`);
+        }
         setCounts((c) => {
           const k = e.kind === "hit" ? e.grade : e.kind;
           return { ...c, [k]: c[k] + 1 };
@@ -142,6 +164,11 @@ function Stage({ piece, initialMode, lesson }: { piece: Piece; initialMode?: Mod
         if (r.report) setMeasureScores(new Map(r.report.perMeasure.map((m) => [m.measure, m.score])));
         if (r.mode === "watch") return;
         blip("done");
+        setRecord(!r.partial && !!stat?.best && r.score > stat.best);
+        if (r.report) addHeat(piece.id, r.report.perMeasure);
+        if (r.mode === "play" && !r.partial && r.hits?.length) {
+          offerGhost(piece.id, { score: r.score, tempoPct: tempo, hits: r.hits.map((h) => h.beat), presses: r.presses ?? [] });
+        }
         addAttempt({
           pieceId: piece.id,
           title: piece.title,
@@ -157,7 +184,7 @@ function Stage({ piece, initialMode, lesson }: { piece: Piece; initialMode?: Mod
         });
       },
     });
-  }, [engine, piece, tempo, addAttempt]);
+  }, [engine, piece, tempo, addAttempt, addHeat, offerGhost, effects, stat?.best]);
 
   // nhập liệu → engine
   useEffect(() => pianoInput.subscribe((e) => engine.handleInput(e)), [engine]);
@@ -194,6 +221,11 @@ function Stage({ piece, initialMode, lesson }: { piece: Piece; initialMode?: Mod
         lastSig = sig;
         setKeyView({ marks, flashes: fl });
       }
+      if (ghost) {
+        const me = active ? myHits.current : 0;
+        const other = active ? hitsUntil(ghost.hits, beat) : 0;
+        setRace((r) => (r.me === me && r.ghost === other ? r : { me, ghost: other }));
+      }
       const c = engine.countdown(now);
       if (c !== lastCount) {
         lastCount = c;
@@ -203,7 +235,7 @@ function Stage({ piece, initialMode, lesson }: { piece: Piece; initialMode?: Mod
     };
     raf = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(raf);
-  }, [engine]);
+  }, [engine, ghost]);
 
   const range = useMemo(() => {
     const { lo, hi } = pieceRange(piece);
@@ -216,6 +248,9 @@ function Stage({ piece, initialMode, lesson }: { piece: Piece; initialMode?: Mod
     setResult(null);
     setMeasureScores(new Map());
     setWrongBars(new Set());
+    setCombo(NO_COMBO);
+    setRecord(false);
+    myHits.current = 0;
     engine.start();
   };
   const stop = () => engine.stop();
@@ -328,6 +363,14 @@ function Stage({ piece, initialMode, lesson }: { piece: Piece; initialMode?: Mod
           <Switch checked={repeat} onCheckedChange={setRepeat} disabled={mode === "play"} />
           <Repeat className="size-3.5" /> Lặp
         </label>
+        <label className="flex items-center gap-1.5 text-xs">
+          <Switch checked={effects} onCheckedChange={(v) => settings.set({ effects: v })} /> Hiệu ứng
+        </label>
+        {ghostRun && mode === "play" ? (
+          <label className="flex items-center gap-1.5 text-xs">
+            <Switch checked={settings.ghost} onCheckedChange={(v) => settings.set({ ghost: v })} /> Bóng ma ({ghostRun.score}%)
+          </label>
+        ) : null}
         {loop ? (
           <Badge variant="secondary" className="gap-1">
             Ô {loop.from + 1}–{loop.to + 1}
@@ -365,6 +408,7 @@ function Stage({ piece, initialMode, lesson }: { piece: Piece; initialMode?: Mod
         loop={loop}
         scores={measureScores}
         wrong={wrongBars}
+        heat={heat}
         disabled={running}
         onToggle={onMeasureClick}
       />
@@ -388,12 +432,29 @@ function Stage({ piece, initialMode, lesson }: { piece: Piece; initialMode?: Mod
         ) : null}
         {showFalling ? (
           <div className="relative min-h-0 flex-1 bg-muted">
-            <FallingNotes ref={fallingRef} engine={engine} lo={range.lo} hi={range.hi} />
+            <FallingNotes ref={fallingRef} engine={engine} lo={range.lo} hi={range.hi} ghost={ghost?.presses} />
             {mode === "wait" && status === "running" ? (
               <p className="pointer-events-none absolute left-1/2 top-2 -translate-x-1/2 rounded-full bg-background/80 px-3 py-1 text-xs text-muted-foreground">
                 Bấm đúng nốt đang sáng trên đàn để đi tiếp
               </p>
             ) : null}
+          </div>
+        ) : null}
+
+        {effects ? (
+          <>
+            <FxCanvas
+              ref={fxRef}
+              lo={range.lo}
+              hi={range.hi}
+              held={() => (running ? [...pianoInput.down.keys()].map((m) => [m, `--hand-${keyView.marks.get(m)?.hand ?? "right"}`] as [number, string]) : [])}
+            />
+            {running ? <ComboHud combo={combo} /> : null}
+          </>
+        ) : null}
+        {ghost && running ? (
+          <div className="pointer-events-none absolute left-3 top-3 z-20 rounded bg-background/90 px-2 py-1 text-xs font-semibold tabular-nums">
+            Bạn {race.me} · 👻 {race.ghost}
           </div>
         ) : null}
 
@@ -433,6 +494,7 @@ function Stage({ piece, initialMode, lesson }: { piece: Piece; initialMode?: Mod
         onClose={() => setResult(null)}
         onRetry={start}
         onApply={apply}
+        record={record}
         onNext={nextLesson ? () => router.push(`/learn/${nextLesson.id}/`) : undefined}
       />
     </div>
