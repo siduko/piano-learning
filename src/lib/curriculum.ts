@@ -8,6 +8,8 @@ export interface Concept {
   title: string;
   body: string;
   visual?: Visual;
+  /** thử thách riêng; không khai báo thì suy ra từ hình minh hoạ */
+  task?: { prompt: string; options: number[][] };
 }
 
 export type DrillKind = "staff" | "name" | "interval" | "chord";
@@ -71,16 +73,19 @@ export const LESSONS: Lesson[] = [
     concepts: [
       {
         title: "Phím đen đi theo nhóm 2 và 3",
+        task: { prompt: "Bấm cả hai phím của một nhóm 2 phím đen", options: [[49, 51], [61, 63]] },
         body: "Nhìn vào bàn phím: các phím đen tạo thành nhóm 2 phím rồi nhóm 3 phím, lặp lại. Đây là “bản đồ” để bạn không bao giờ lạc trên đàn.",
         visual: { type: "keys", lo: 48, hi: 71, accents: accent([49, 51, 54, 56, 58], AMBER), caption: "Màu vàng: nhóm 2 phím đen (Đô♯ Rê♯) và nhóm 3 phím đen (Fa♯ Sol♯ La♯)" },
       },
       {
         title: "7 chữ cái: A B C D E F G",
+        task: { prompt: "Tìm cả ba phím Đô", options: [[48, 60, 72]] },
         body: "Đô–Rê–Mi–Fa–Sol–La–Si tương ứng C–D–E–F–G–A–B. Đô (C) luôn nằm ngay bên trái nhóm 2 phím đen. Sau Si (B) lại quay về Đô (C) — đó là một quãng tám.",
         visual: { type: "keys", lo: 48, hi: 83, accents: accent([48, 60, 72], BLUE), caption: "Màu xanh: tất cả phím Đô (C)" },
       },
       {
         title: "Đô giữa (Middle C = C4)",
+        task: { prompt: "Đâu là Đô giữa?", options: [[60]] },
         body: "Đô ở giữa đàn gọi là C4. Ngón cái tay phải đặt ở đây là vị trí xuất phát của hầu hết bài đầu tiên. Trên Yamaha P-45 đó là phím Đô gần chính giữa 88 phím.",
         visual: { type: "keys", lo: 55, hi: 76, accents: accent([60], PINK), caption: "Màu hồng: Đô giữa (C4)" },
       },

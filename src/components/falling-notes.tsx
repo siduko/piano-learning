@@ -16,8 +16,6 @@ interface Props {
   className?: string;
 }
 
-const COLORS = { right: "#5aa2ff", left: "#3ddc97" };
-
 export function FallingNotes({ engine, lo, hi, ref, className }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const size = useRef({ w: 0, h: 0, dpr: 1 });
@@ -51,6 +49,10 @@ export function FallingNotes({ engine, lo, hi, ref, className }: Props) {
         beat = Math.abs(target - cur) < 0.002 ? target : cur + (target - cur) * 0.22;
         shown.current = beat;
       } else shown.current = null;
+
+      // canvas không đọc được biến CSS, lấy giá trị theo giao diện hiện tại
+      const css = getComputedStyle(c);
+      const colors = { right: css.getPropertyValue("--hand-right"), left: css.getPropertyValue("--hand-left") };
 
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
@@ -100,7 +102,7 @@ export function FallingNotes({ engine, lo, hi, ref, className }: Props) {
         const nh = Math.max(6, yb - yt - 2);
         const top = yb - nh - 1;
         const res = engine.results.get(i);
-        let fill = COLORS[n.hand];
+        let fill = colors[n.hand];
         let alpha = 0.95;
         if (res === "miss") {
           fill = "#8b8b99";

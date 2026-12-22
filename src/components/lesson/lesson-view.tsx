@@ -1,55 +1,96 @@
 "use client";
 
 import Link from "next/link";
+import { useState, useSyncExternalStore } from "react";
 import { ArrowLeft, ArrowRight, CheckCircle2, ExternalLink, Play } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { LessonVisual } from "@/components/lesson-visual";
+import { ConceptStep } from "@/components/lesson/concept-step";
 import { NoteDrill } from "@/components/note-drill";
 import { LESSON_BY_ID, LEVELS, drillStatKey, lessonProgress, nextLessonAfter } from "@/lib/curriculum";
 import { PIECE_BY_ID } from "@/lib/music/pieces";
 import { summarize } from "@/lib/music/piece-utils";
 import { useProgress } from "@/lib/store/progress";
+import { cn } from "@/lib/utils";
+
+const PRACTICE_HASH = "#thuc-hanh";
+const subscribeHash = (cb: () => void) => {
+  window.addEventListener("hashchange", cb);
+  return () => window.removeEventListener("hashchange", cb);
+};
 
 export function LessonView({ id }: { id: string }) {
+  // key: đổi bài thì quay về bước đầu
+  return <Lesson key={id} id={id} />;
+}
+
+function Lesson({ id }: { id: string }) {
   const lesson = LESSON_BY_ID[id];
   const { pieces, lessonsDone, completeLesson } = useProgress();
   const prog = lessonProgress(lesson, pieces, lessonsDone);
   const next = nextLessonAfter(id);
+  const hash = useSyncExternalStore(subscribeHash, () => window.location.hash, () => "");
+  const [picked, setPicked] = useState<number | null>(null);
+  const [solved, setSolved] = useState<ReadonlySet<number>>(new Set());
+  const last = lesson.concepts.length;
+  const step = picked ?? (hash === PRACTICE_HASH ? last : 0);
+  const concept = lesson.concepts[step];
 
   return (
-    <div className="mx-auto max-w-3xl space-y-8 p-4 md:p-8">
-      <div>
-        <Button asChild variant="ghost" size="sm" className="-ml-2 mb-2">
+    <div className="mx-auto max-w-4xl space-y-6 p-4 md:p-8">
+      <div className="space-y-2">
+        <Button asChild variant="ghost" size="sm" className="-ml-2">
           <Link href="/learn">
             <ArrowLeft className="size-4" /> Lộ trình
           </Link>
         </Button>
-        <p className="text-sm text-muted-foreground">{LEVELS[lesson.level].name}</p>
-        <h1 className="text-3xl font-bold">{lesson.title}</h1>
-        <p className="mt-1 text-muted-foreground">🎯 {lesson.goal}</p>
+        <p className="text-sm text-muted-foreground">
+          {LEVELS[lesson.level].name} · mục tiêu: {lesson.goal}
+        </p>
+        <h1 className="text-xl font-bold">{lesson.title}</h1>
         {prog.complete ? (
-          <Badge className="mt-2 gap-1">
+          <Badge className="gap-1">
             <CheckCircle2 className="size-3" /> Đã hoàn thành
           </Badge>
         ) : null}
+        <nav aria-label="Các bước của bài" className="flex gap-1.5">
+          {Array.from({ length: last + 1 }, (_, i) => (
+            <button
+              key={i}
+              type="button"
+              aria-label={i === last ? "Thực hành" : `Bước ${i + 1}: ${lesson.concepts[i].title}`}
+              aria-current={i === step ? "step" : undefined}
+              onClick={() => setPicked(i)}
+              className="flex-1 py-2"
+            >
+              <span
+                className={cn(
+                  "block h-2 rounded-full",
+                  i === step ? "bg-hand-right" : solved.has(i) || i < step ? "bg-foreground" : "bg-border",
+                )}
+              />
+            </button>
+          ))}
+        </nav>
       </div>
 
-      <section className="space-y-6">
-        {lesson.concepts.map((c, i) => (
-          <article key={i} className="space-y-3">
-            <h2 className="text-lg font-semibold">
-              {i + 1}. {c.title}
-            </h2>
-            <p className="leading-relaxed text-muted-foreground">{c.body}</p>
-            {c.visual ? <LessonVisual v={c.visual} /> : null}
-          </article>
-        ))}
-      </section>
-
+      {concept ? (
+        <>
+          <ConceptStep key={step} concept={concept} onSolved={() => setSolved((s) => new Set(s).add(step))} />
+          <div className="flex items-center justify-between gap-3 border-t pt-4">
+            <Button variant="ghost" disabled={step === 0} onClick={() => setPicked(step - 1)}>
+              <ArrowLeft className="size-4" /> Bước trước
+            </Button>
+            <Button size="lg" variant={solved.has(step) || !concept.visual ? "default" : "outline"} onClick={() => setPicked(step + 1)}>
+              {step + 1 === last ? "Sang thực hành" : "Bước tiếp"} <ArrowRight className="size-4" />
+            </Button>
+          </div>
+        </>
+      ) : (
+      <>
       <section className="space-y-4">
-        <h2 className="text-xl font-semibold">Thực hành</h2>
+        <h2 className="text-3xl font-extrabold">Thực hành</h2>
         {lesson.exercises.map((ex, i) => {
           if (ex.kind === "drill") {
             return (
@@ -131,6 +172,8 @@ export function LessonView({ id }: { id: string }) {
           </Button>
         ) : null}
       </footer>
+      </>
+      )}
     </div>
   );
 }

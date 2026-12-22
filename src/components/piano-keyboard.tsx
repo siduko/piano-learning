@@ -20,7 +20,8 @@ interface Props {
   marks?: Map<number, KeyMark>;
   flashes?: Map<number, FlashKind>;
   pressed?: Set<number>;
-  labels?: NoteLabels;
+  /** "blank": không ghi gì, kể cả Đô (dùng khi đố tên nốt) */
+  labels?: NoteLabels | "blank";
   showFingers?: boolean;
   interactive?: boolean;
   onDown?: (midi: number) => void;
@@ -33,8 +34,8 @@ interface Props {
 }
 
 const HAND_BG: Record<Hand, string> = {
-  right: "bg-hand-right text-white",
-  left: "bg-hand-left text-black/80",
+  right: "bg-hand-right text-hand-ink",
+  left: "bg-hand-left text-hand-ink",
 };
 const FLASH_BG: Record<FlashKind, string> = {
   perfect: "bg-good",
@@ -64,6 +65,7 @@ function PianoKeyboardBase({
   const blacks = layout.keys.filter((k) => k.black);
 
   const labelFor = (midi: number) => {
+    if (labels === "blank") return "";
     const isC = midi % 12 === 0;
     if (labels === "none") return isC ? noteName(midi, 0) : "";
     if (labels === "solfege") return isC ? `${noteNameVi(midi)}${Math.floor(midi / 12) - 1}` : noteNameVi(midi);
@@ -83,7 +85,7 @@ function PianoKeyboardBase({
         : mark
           ? HAND_BG[mark.hand]
           : down
-            ? "bg-primary text-primary-foreground"
+            ? "bg-neutral-400 text-black"
             : "";
     return (
       <div
@@ -129,7 +131,7 @@ function PianoKeyboardBase({
 
   return (
     <div
-      className={cn("no-touch-action relative w-full overflow-hidden rounded-b-lg bg-neutral-800 px-0 pt-1", className)}
+      className={cn("no-touch-action relative w-full overflow-hidden rounded-md border-x-8 border-b-8 border-t-4 border-bed bg-bed", className)}
       style={{ height }}
       role="group"
       aria-label="Bàn phím piano"

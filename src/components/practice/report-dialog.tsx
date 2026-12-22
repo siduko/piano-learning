@@ -57,7 +57,7 @@ export function ReportDialog({ result, suggestions, onClose, onRetry, onApply, o
         {result ? (
           <>
             <DialogHeader>
-              <DialogTitle>{result.score >= 90 ? "Xuất sắc! 🎉" : result.score >= 75 ? "Làm tốt lắm!" : result.score >= 50 ? "Khá ổn, cố thêm chút nữa" : "Cứ từ từ, luyện thêm nhé"}</DialogTitle>
+              <DialogTitle>{result.score >= 90 ? "Xuất sắc!" : result.score >= 75 ? "Làm tốt lắm!" : result.score >= 50 ? "Khá ổn, cố thêm chút nữa" : "Cứ từ từ, luyện thêm nhé"}</DialogTitle>
               <DialogDescription>
                 {result.mode === "play" ? "Kết quả chấm điểm theo nhịp" : "Kết quả học từng nốt"} · {result.seconds}s
               </DialogDescription>

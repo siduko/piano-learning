@@ -14,6 +14,7 @@ import { MidiChip } from "@/components/app-shell";
 import { PianoKeyboard, type FlashKind, type KeyMark } from "@/components/piano-keyboard";
 import { Segmented } from "@/components/segmented";
 import { SheetMusic, type SheetHandle } from "@/components/sheet-music";
+import { MeasureStrip } from "@/components/practice/measure-strip";
 import { ReportDialog } from "@/components/practice/report-dialog";
 import { blip, unlockAudio } from "@/lib/audio/synth";
 import {
@@ -26,7 +27,7 @@ import {
 import { useHydrated, usePressedKeys } from "@/lib/hooks";
 import { pianoInput } from "@/lib/input/piano-input";
 import { autoRange } from "@/lib/music/keyboard-layout";
-import { measureCount, pieceRange, type HandSel } from "@/lib/music/piece-utils";
+import { measureCount, measureOf, pieceRange, type HandSel } from "@/lib/music/piece-utils";
 import { keyNameVi } from "@/lib/music/theory";
 import type { Piece } from "@/lib/music/types";
 import { LESSONS, nextLessonAfter } from "@/lib/curriculum";
@@ -89,6 +90,9 @@ function Stage({ piece, initialMode, lesson }: { piece: Piece; initialMode?: Mod
   const [result, setResult] = useState<FinishResult | null>(null);
   const [counts, setCounts] = useState({ perfect: 0, good: 0, ok: 0, miss: 0, extra: 0 });
   const [countdown, setCountdown] = useState(0);
+  // kết quả lượt gần nhất, giữ lại sau khi đóng hộp kết quả
+  const [measureScores, setMeasureScores] = useState<Map<number, number>>(new Map());
+  const [wrongBars, setWrongBars] = useState<Set<number>>(new Set());
   const [keyView, setKeyView] = useState<{ marks: Map<number, KeyMark>; flashes: Map<number, FlashKind> }>({
     marks: new Map(),
     flashes: new Map(),
@@ -123,13 +127,19 @@ function Stage({ piece, initialMode, lesson }: { piece: Piece; initialMode?: Mod
   useEffect(() => {
     engine.setHandlers({
       onStatus: setStatus,
-      onJudge: (e) =>
+      onJudge: (e) => {
+        if (e.kind === "extra" && engine.isWait) {
+          const bar = measureOf(piece, engine.getBeat());
+          setWrongBars((s) => new Set(s).add(bar));
+        }
         setCounts((c) => {
           const k = e.kind === "hit" ? e.grade : e.kind;
           return { ...c, [k]: c[k] + 1 };
-        }),
+        });
+      },
       onFinish: (r) => {
         setResult(r);
+        if (r.report) setMeasureScores(new Map(r.report.perMeasure.map((m) => [m.measure, m.score])));
         if (r.mode === "watch") return;
         blip("done");
         addAttempt({
@@ -204,6 +214,8 @@ function Stage({ piece, initialMode, lesson }: { piece: Piece; initialMode?: Mod
     void unlockAudio();
     setCounts({ perfect: 0, good: 0, ok: 0, miss: 0, extra: 0 });
     setResult(null);
+    setMeasureScores(new Map());
+    setWrongBars(new Set());
     engine.start();
   };
   const stop = () => engine.stop();
@@ -240,12 +252,6 @@ function Stage({ piece, initialMode, lesson }: { piece: Piece; initialMode?: Mod
     });
   };
 
-  const measureScores = useMemo(() => {
-    const map = new Map<number, number>();
-    result?.report?.perMeasure.forEach((m) => map.set(m.measure, m.score));
-    return map;
-  }, [result]);
-
   const running = status === "running" || status === "countin";
   const nextLesson = useMemo(() => {
     const cur = lesson ? LESSONS.find((l) => l.id === lesson) : undefined;
@@ -259,7 +265,7 @@ function Stage({ piece, initialMode, lesson }: { piece: Piece; initialMode?: Mod
     <div className="flex h-dvh flex-col bg-background">
       {/* thanh tiêu đề */}
       <header className="flex items-center gap-3 border-b px-3 py-2">
-        <Button variant="ghost" size="icon" onClick={() => (lesson ? router.push(`/learn/${lesson}/`) : router.back())} aria-label="Quay lại">
+        <Button variant="ghost" size="icon" onClick={() => (lesson ? router.push(`/learn/${lesson}/#thuc-hanh`) : router.back())} aria-label="Quay lại">
           <ArrowLeft className="size-5" />
         </Button>
         <div className="min-w-0 flex-1">
@@ -329,9 +335,7 @@ function Stage({ piece, initialMode, lesson }: { piece: Piece; initialMode?: Mod
               <X className="size-3" />
             </button>
           </Badge>
-        ) : (
-          <span className="hidden text-xs text-muted-foreground md:inline">Chạm ô nhịp để chọn đoạn luyện</span>
-        )}
+ ) : null}
         <div className="ml-auto flex items-center gap-2">
           <Segmented
             value={view}
@@ -356,6 +360,15 @@ function Stage({ piece, initialMode, lesson }: { piece: Piece; initialMode?: Mod
         </div>
       </div>
 
+      <MeasureStrip
+        total={total}
+        loop={loop}
+        scores={measureScores}
+        wrong={wrongBars}
+        disabled={running}
+        onToggle={onMeasureClick}
+      />
+
       {/* tiến độ */}
       <div className="h-1 bg-muted">
         <div ref={progressRef} className="h-full bg-primary" style={{ width: 0 }} />
@@ -374,7 +387,7 @@ function Stage({ piece, initialMode, lesson }: { piece: Piece; initialMode?: Mod
           />
         ) : null}
         {showFalling ? (
-          <div className="relative min-h-0 flex-1 bg-gradient-to-b from-background to-muted/50">
+          <div className="relative min-h-0 flex-1 bg-muted">
             <FallingNotes ref={fallingRef} engine={engine} lo={range.lo} hi={range.hi} />
             {mode === "wait" && status === "running" ? (
               <p className="pointer-events-none absolute left-1/2 top-2 -translate-x-1/2 rounded-full bg-background/80 px-3 py-1 text-xs text-muted-foreground">

@@ -122,7 +122,7 @@ export function SheetMusic({ piece, ref, className, loop, onMeasureClick, scores
             })}
             <div
               ref={cursor}
-              className="pointer-events-none absolute left-0 top-0 hidden w-[3px] rounded bg-primary/80 shadow-[0_0_8px_var(--primary)]"
+              className="pointer-events-none absolute left-0 top-0 hidden w-[3px] rounded bg-ring/80"
             />
           </>
         ) : null}

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { BarChart3, GraduationCap, Home, Library, Music2, Piano, Settings, Eye } from "lucide-react";
+import { BarChart3, GraduationCap, Home, Library, Piano, Settings, Eye } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { hydrateStores, useHydrated } from "@/lib/hooks";
 import { useMidi } from "@/lib/input/midi";
@@ -82,45 +82,32 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const active = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
 
   return (
-    <div className="flex min-h-dvh">
+    <div className="flex min-h-dvh flex-col">
       <InputBridge />
-      {!immersive ? (
-        <aside className="sticky top-0 hidden h-dvh w-56 shrink-0 flex-col border-r bg-sidebar p-4 lg:flex">
-          <Link href="/" className="mb-6 flex items-center gap-2 px-2 text-lg font-semibold">
-            <span className="grid size-8 place-items-center rounded-lg bg-primary text-primary-foreground">
-              <Music2 className="size-5" />
-            </span>
-            Piano Học
-          </Link>
-          <nav className="flex flex-1 flex-col gap-1">
-            {NAV.map(({ href, label, icon: Icon }) => (
-              <Link
-                key={href}
-                href={href}
-                className={cn(
-                  "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors hover:bg-accent",
-                  active(href) && "bg-accent text-accent-foreground",
-                )}
-              >
-                <Icon className="size-4" />
-                {label}
-              </Link>
-            ))}
-          </nav>
-          <MidiChip className="w-full justify-start" />
-        </aside>
-      ) : null}
-
       <div className="flex min-w-0 flex-1 flex-col">
         {!immersive ? (
-          <header className="sticky top-0 z-30 flex items-center justify-between border-b bg-background/85 px-4 py-2 backdrop-blur lg:hidden">
-            <Link href="/" className="flex items-center gap-2 font-semibold">
-              <span className="grid size-7 place-items-center rounded-md bg-primary text-primary-foreground">
-                <Music2 className="size-4" />
-              </span>
-              Piano Học
-            </Link>
-            <MidiChip />
+          <header className="sticky top-0 z-30 border-b-2 border-foreground bg-background">
+            <div className="mx-auto flex max-w-6xl items-center gap-6 px-4 py-2 md:px-8">
+              <Link href="/" className="mr-auto font-display text-xl font-extrabold">
+                Piano Học
+              </Link>
+              <nav className="hidden items-center gap-5 lg:flex">
+                {NAV.map(({ href, label }) => (
+                  <Link
+                    key={href}
+                    href={href}
+                    aria-current={active(href) ? "page" : undefined}
+                    className={cn(
+                      "py-2 text-sm font-medium underline-offset-8 hover:underline",
+                      active(href) && "underline decoration-[3px]",
+                    )}
+                  >
+                    {label}
+                  </Link>
+                ))}
+              </nav>
+              <MidiChip />
+            </div>
           </header>
         ) : null}
         <main className={cn("flex-1", !immersive && "pb-20 lg:pb-0")} data-ready={ready}>
@@ -134,7 +121,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 href={href}
                 className={cn(
                   "flex flex-col items-center gap-0.5 py-2 text-[11px] text-muted-foreground",
-                  active(href) && "text-primary",
+                  active(href) && "font-semibold text-foreground underline underline-offset-4",
                 )}
               >
                 <Icon className="size-5" />
