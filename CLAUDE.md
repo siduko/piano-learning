@@ -64,5 +64,6 @@ practice-view.tsx: vòng requestAnimationFrame gọi engine.tick(), vẽ SheetMu
 
 ## Skills và quy ước
 
+- Quy trình: `/implement <yêu cầu>` (spec → code → kiểm tra → archive) và `/release [patch|minor|major]` (commit → tag → push → theo dõi), người dùng tự gõ.
 - `piano-implement` (tính năng/bài học), `piano-release` (phát hành), `piano-add-piece` (thêm nhạc). Dùng chúng thay vì tự đoán quy trình.
 - Không commit/push/tag nếu người dùng chưa yêu cầu.
