@@ -141,6 +141,7 @@ function Stage({ piece, initialMode, lesson }: { piece: Piece; initialMode?: Mod
           tempoPct: tempo,
           tags: piece.tags ?? [],
           seconds: r.seconds,
+          partial: r.partial,
           meanDeltaMs: r.report?.meanDeltaMs,
           stdDeltaMs: r.report?.stdDeltaMs,
         });
@@ -211,6 +212,8 @@ function Stage({ piece, initialMode, lesson }: { piece: Piece; initialMode?: Mod
     () =>
       result?.report
         ? coach(result.report, { piece, tempoPct: tempo, latencyMs: settings.latencyMs, mode: result.mode === "wait" ? "wait" : "play" })
+            // "đã thuần thục bài này" không đúng khi mới tập một phần
+            .filter((s) => !(result.partial && s.id === "master"))
         : [],
     [result, piece, tempo, settings.latencyMs],
   );

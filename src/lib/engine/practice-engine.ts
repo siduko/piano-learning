@@ -46,6 +46,8 @@ export interface FinishResult {
   report?: Report;
   wait?: WaitSummary;
   seconds: number;
+  /** chỉ tập một phần bài (một tay / đoạn lặp) → không tính kỷ lục */
+  partial: boolean;
 }
 
 export interface KeyHint {
@@ -94,6 +96,7 @@ export class PracticeEngine {
   private mlen = 4;
   /** đối với wait mode: beat hiện tại */
   private waitBeat = 0;
+  private restart: ReturnType<typeof setTimeout> | undefined;
   readonly flashes = new Map<number, { kind: "perfect" | "good" | "ok" | "miss" | "extra"; t: number }>();
 
   constructor(cfg: EngineConfig, handlers: EngineHandlers = {}) {
@@ -107,6 +110,7 @@ export class PracticeEngine {
   }
 
   configure(cfg: EngineConfig) {
+    clearTimeout(this.restart);
     this.cfg = cfg;
     const p = cfg.piece;
     this.mlen = pieceMeasureLen(p);
@@ -168,6 +172,7 @@ export class PracticeEngine {
   }
 
   stop(emit = true) {
+    clearTimeout(this.restart);
     if (this.cfg.demoToPiano && this.cfg.midiOutId) midiOut(this.cfg.midiOutId).panic();
     if (emit && this.status !== "idle") this.setStatus("idle");
     else if (!emit) this.status = "idle";
@@ -263,24 +268,26 @@ export class PracticeEngine {
 
   private finish(now: number) {
     const seconds = Math.round((now - this.startedAt) / 1000);
+    const partial = this.notes.length < this.cfg.piece.notes.length;
     let result: FinishResult;
     if (this.cfg.mode === "play" && this.judge) {
       const report = this.judge.finish();
       for (const [id, r] of this.judge.results) this.results.set(id, r.grade);
-      result = { mode: "play", score: report.score, stars: report.stars, report, seconds };
+      result = { mode: "play", score: report.score, stars: report.stars, report, seconds, partial };
     } else if (this.cfg.mode === "wait") {
       const groups = this.groups.length;
       const score = groups ? Math.round((100 * groups) / (groups + this.wrong * 0.6)) : 0;
       const stars = (score >= 90 ? 3 : score >= 75 ? 2 : score >= 50 ? 1 : 0) as 0 | 1 | 2 | 3;
-      result = { mode: "wait", score, stars, wait: { groups, wrong: this.wrong, seconds }, seconds };
+      result = { mode: "wait", score, stars, wait: { groups, wrong: this.wrong, seconds }, seconds, partial };
     } else {
-      result = { mode: "watch", score: 0, stars: 0, seconds };
+      result = { mode: "watch", score: 0, stars: 0, seconds, partial };
     }
     this.setStatus("finished");
     if (this.cfg.midiOutId && this.cfg.demoToPiano) midiOut(this.cfg.midiOutId).panic();
     if (this.cfg.repeat && this.cfg.mode !== "play") {
       this.handlers.onFinish?.(result);
-      setTimeout(() => this.start(), 400);
+      // onFinish có thể đã dừng phiên, nên chỉ hẹn khi vẫn còn ở trạng thái finished
+      if (this.status === "finished") this.restart = setTimeout(() => this.start(), 400);
       return;
     }
     this.handlers.onFinish?.(result);

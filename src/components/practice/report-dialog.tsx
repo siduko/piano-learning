@@ -167,7 +167,11 @@ export function ReportDialog({ result, suggestions, onClose, onRetry, onApply, o
                 <RotateCcw className="size-4" /> Chơi lại
               </Button>
             </div>
-            {result.score >= 70 ? <Badge className="w-fit self-end">Đã hoàn thành bài này</Badge> : null}
+            {result.partial ? (
+              <p className="text-right text-xs text-muted-foreground">Tập một phần: không tính kỷ lục. Chơi trọn bài với đủ hai tay để ghi nhận.</p>
+            ) : result.score >= 70 ? (
+              <Badge className="w-fit self-end">Đã hoàn thành bài này</Badge>
+            ) : null}
           </>
         ) : null}
       </DialogContent>

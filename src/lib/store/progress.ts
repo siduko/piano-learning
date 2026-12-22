@@ -14,6 +14,8 @@ export interface Attempt {
   seconds: number;
   meanDeltaMs?: number;
   stdDeltaMs?: number;
+  /** lượt tập một phần: chỉ vào lịch sử, không đổi thống kê của bài */
+  partial?: boolean;
 }
 
 export interface PieceStat {
@@ -50,7 +52,7 @@ export const useProgress = create<ProgressState>()(
         set((s) => {
           const prev = s.pieces[a.pieceId];
           const stars = (a.score >= 90 ? 3 : a.score >= 75 ? 2 : a.score >= 50 ? 1 : 0) as 0 | 1 | 2 | 3;
-          const pieces = {
+          const updated = {
             ...s.pieces,
             [a.pieceId]: {
               best: Math.max(prev?.best ?? 0, a.score),
@@ -60,6 +62,7 @@ export const useProgress = create<ProgressState>()(
               bestTempo: a.score >= 75 ? Math.max(prev?.bestTempo ?? 0, a.tempoPct) : (prev?.bestTempo ?? 0),
             },
           };
+          const pieces = a.partial ? s.pieces : updated;
           const k = dayKey(new Date(a.at));
           return {
             pieces,

@@ -1,0 +1,11 @@
+schema: spec-driven
+
+context: |
+  Piano Học: ứng dụng web học piano, giao diện tiếng Việt, đàn mục tiêu Yamaha P-45 qua USB-MIDI.
+  Stack: Next.js 16 (App Router, static export), React 19, Tailwind v4, shadcn/ui, VexFlow 5, Web MIDI, Web Audio, zustand, vitest, pnpm.
+  Ràng buộc: không có code phía máy chủ; dữ liệu người dùng ở localStorage/IndexedDB; đơn vị thời gian là beat (nốt đen).
+  Specs, proposal, design, tasks viết bằng tiếng Việt; giữ nguyên các từ khoá cấu trúc (Requirement, Scenario, SHALL, MUST, WHEN, THEN, ADDED, MODIFIED, REMOVED).
+
+rules:
+  tasks:
+    - Task cuối cùng là chạy `pnpm verify`; thay đổi UI thì kiểm tra thêm trên trình duyệt.
