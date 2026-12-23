@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.5.0 — 2026-12-23
+
+- feat: giao diện kiểu ứng dụng, Studio sáng tác, theme Noel và kiểm tra cập nhật (80b3554)
+
 ## v0.4.0 — 2026-12-22
 
 - feat: hiệu ứng khi tập, bản đồ nhiệt và bóng ma, ba trò chơi, bản đồ lộ trình và huy hiệu (0cc1c56)
