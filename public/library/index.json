@@ -1,7 +1,7 @@
 {
   "version": 1,
   "name": "Danh mục công khai",
-  "updated": "2026-12-22",
+  "updated": "2026-12-23",
   "pieces": [
     {
       "id": "a-major-scale",
@@ -15,6 +15,16 @@
         "right-hand"
       ],
       "duration": 11
+    },
+    {
+      "id": "cause-i-love-you",
+      "title": "Cause I Love You",
+      "level": 6,
+      "url": "pieces/cause-i-love-you.mxl",
+      "format": "musicxml",
+      "tags": [
+        "both-hands"
+      ]
     },
     {
       "id": "d-major-scale",
@@ -41,6 +51,17 @@
         "right-hand"
       ],
       "duration": 19
+    },
+    {
+      "id": "noi-nay-co-anh",
+      "title": "Nơi Này Có Anh",
+      "level": 5,
+      "url": "pieces/noi-nay-co-anh.mxl",
+      "format": "musicxml",
+      "composer": "Sơn Tùng M-TP",
+      "tags": [
+        "both-hands"
+      ]
     },
     {
       "id": "ode-to-joy-full",
