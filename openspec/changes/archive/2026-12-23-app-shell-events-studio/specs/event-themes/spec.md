@@ -1,0 +1,30 @@
+## ADDED Requirements
+
+### Requirement: Chọn theme sự kiện
+Người dùng SHALL chọn được Cơ bản hoặc một theme sự kiện đã phát hành (đợt này: Noel). Mặc định là theme phát hành mới nhất.
+
+#### Scenario: Người dùng mới
+- **WHEN** chưa từng chọn
+- **THEN** dùng theme Noel
+
+### Requirement: Chuyển sang theme mới khi phát hành
+Khi bản phát hành có theme mới, ứng dụng SHALL chuyển mọi người dùng sang theme đó đúng một lần; sau đó lựa chọn của người dùng SHALL được giữ, kể cả qua các bản phát hành không thêm theme.
+
+#### Scenario: Đổi về
+- **WHEN** đã được chuyển sang Noel, chọn Cơ bản rồi tải lại
+- **THEN** vẫn là Cơ bản
+
+#### Scenario: Đợt phát hành sau
+- **WHEN** bản mới thêm một theme và người dùng đang chọn Cơ bản
+- **THEN** chuyển sang theme mới, vẫn đổi về được
+
+### Requirement: Phạm vi trang trí
+Theme sự kiện SHALL đổi icon điều hướng, viền cửa sổ và thẻ, hiệu ứng rơi và màu pháo giấy; SHALL NOT đổi màu tay trái/phải hay cách chấm điểm, và SHALL dùng được cả sáng lẫn tối.
+
+#### Scenario: Tắt hiệu ứng
+- **WHEN** hiệu ứng đang tắt
+- **THEN** không có hạt rơi, icon và viền giữ nguyên
+
+#### Scenario: Đang luyện
+- **WHEN** ở /practice
+- **THEN** không có hạt rơi

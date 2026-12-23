@@ -2,9 +2,10 @@
   "name": "piano-learning",
   "version": "0.4.0",
   "private": true,
+  "appMinVersion": "0.0.0",
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "node scripts/write-version.mjs && next build",
     "start": "npx serve out",
     "lint": "eslint src tests",
     "typecheck": "tsc --noEmit",

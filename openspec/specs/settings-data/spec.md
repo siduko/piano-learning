@@ -2,11 +2,9 @@
 
 ## Purpose
 Cài đặt của người học và sao lưu, khôi phục dữ liệu cục bộ. Mã nguồn: src/lib/store/settings.ts, src/app/settings/page.tsx.
-
 ## Requirements
-
 ### Requirement: Cài đặt được lưu
-Hệ thống SHALL lưu giao diện, âm lượng, chế độ phát tiếng, nhãn phím, phạm vi bàn phím, bù độ trễ (-150..250ms), cổng MIDI OUT và nguồn danh mục vào localStorage.
+Hệ thống SHALL lưu giao diện, theme sự kiện, âm lượng, chế độ phát tiếng, nhãn phím, phạm vi bàn phím, bù độ trễ (-150..250ms), cổng MIDI OUT và nguồn danh mục vào localStorage.
 
 #### Scenario: Tải lại trang
 - **WHEN** mở lại ứng dụng
@@ -22,3 +20,4 @@ Hệ thống SHALL xuất tiến độ và cài đặt ra một file JSON và n�
 #### Scenario: Xoá tiến độ
 - **WHEN** người dùng xác nhận
 - **THEN** tiến độ bị xoá, cài đặt và bản nhạc giữ nguyên
+

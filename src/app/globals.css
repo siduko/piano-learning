@@ -181,3 +181,49 @@
   transform-origin: center;
   animation: fx-boom 0.45s ease-out forwards;
 }
+
+/* ── Theme sự kiện: chỉ viền, icon và hiệu ứng ── */
+html[data-event="noel"] { --event-a: #1f6b45; --event-b: #a3261b; }
+html.dark[data-event="noel"] { --event-a: #5cc58d; --event-b: #f0776b; }
+
+html[data-event]:not([data-event="classic"]) :is([data-slot="card"], .bg-card, .app-window) {
+  border-color: var(--event-a);
+  box-shadow: 0 0 0 1px var(--event-b);
+}
+html[data-event]:not([data-event="classic"]) .app-sidebar {
+  border-right: 3px double var(--event-a);
+}
+html[data-event]:not([data-event="classic"]) .window-bar {
+  border-bottom: 3px double var(--event-b);
+}
+html[data-event]:not([data-event="classic"]) .event-emblem {
+  color: var(--event-a);
+}
+/* dây đèn dưới mép trên */
+.event-garland { display: none; height: 14px; }
+html[data-event]:not([data-event="classic"]) .event-garland {
+  display: block;
+  background:
+    radial-gradient(ellipse 5px 7px at 14px 7px, var(--event-a) 98%, transparent) 0 0 / 56px 100% repeat-x,
+    radial-gradient(ellipse 5px 7px at 42px 7px, var(--event-b) 98%, transparent) 0 0 / 56px 100% repeat-x;
+}
+
+@keyframes event-fall {
+  from { transform: translateY(-5vh) rotate(0deg); }
+  to { transform: translateY(105vh) rotate(360deg); }
+}
+.event-particle {
+  position: absolute;
+  top: 0;
+  color: var(--event-a);
+  opacity: 0.35;
+  animation: event-fall linear infinite;
+}
+
+/* thanh tiêu đề cửa sổ đã có tên, không lặp lại */
+.app-window h1 {
+  display: none;
+}
+.dark {
+  color-scheme: dark;
+}

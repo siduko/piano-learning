@@ -32,7 +32,9 @@ openspec validate --specs --strict     # kiểm tra specs
 
 ## Kiến trúc
 
-Không có code phía máy chủ. Settings và tiến độ ở localStorage (zustand, `skipHydration`, được `AppShell` nạp qua `hydrateStores()`; chờ `useHydrated()` trước khi dựa vào dữ liệu). Bài nhập ở IndexedDB.
+Khung ứng dụng là `AppShell`: sidebar 5 mục (thanh đáy khi hẹp); Tiến độ, Cài đặt, Kết nối đàn là cửa sổ (`lib/store/windows.ts`, nội dung ở `components/panels`, route `/progress`, `/settings` dùng lại). Theme sự kiện: phát hành theme mới bằng cách thêm vào cuối `EVENT_IDS` (người dùng được chuyển sang một lần); tên và màu ở `lib/events.ts`, icon ở `components/events`, viền ở `globals.css` theo `html[data-event]`. Studio (`/studio`): logic thuần ở `lib/studio/compose.ts`, lưu vào IndexedDB với `source: "studio"`.
+
+Không có code phía máy chủ. Settings, tiến độ và bản nháp studio ở localStorage (zustand, `skipHydration`, được `AppShell` nạp qua `hydrateStores()`; chờ `useHydrated()` trước khi dựa vào dữ liệu). Bài nhập ở IndexedDB.
 
 **Mô hình chung** là `Piece` / `Note` (`lib/music/types.ts`): thời gian tính bằng **beat = nốt đen**, ô nhịp dài `timeSig[0]*4/timeSig[1]` beat. Giây chỉ xuất hiện trong engine và judge. Mọi nguồn bài đều quy về `Piece`, và `lib/piece-source.ts#loadPiece(id)` tìm theo thứ tự: dựng sẵn (`pieces.ts`, viết bằng DSL `dsl.ts`) → sinh ngẫu nhiên (id `gen-…`, `generator.ts`) → IndexedDB (`lib/import`).
 
@@ -57,6 +59,7 @@ practice-view.tsx: vòng requestAnimationFrame gọi engine.tick(), vẽ SheetMu
 - Static export: không API route, không tối ưu `next/image`; đường dẫn tài nguyên dùng `assetUrl()` (`lib/base-path.ts`).
 - Lint theo React Compiler rất chặt (`react-hooks/refs`, `purity`, `set-state-in-effect`, `immutability`): không ghi ref hay gọi hàm không thuần khi render.
 - P-45 tự phát tiếng: synth im khi `source === "midi"` (trừ khi `soundOnInput = "on"`). Đừng thêm đường phát tiếng khác.
+- `pnpm build` sinh `public/version.json` (không commit). Muốn buộc mọi người cập nhật thì đặt `appMinVersion` trong `package.json` bằng đúng phiên bản đang phát hành.
 - Service worker trả bản cache trước: bản deploy mới chỉ hiện ở lần tải sau. Đổi chiến lược cache thì tăng `CACHE` trong `public/sw.js`.
 - Sửa `public/library/pieces` phải chạy `pnpm library:build` và commit `index.json`; CI kiểm tra, nhưng workflow deploy trên `main` thì không.
 - CI (`ci.yml`) không chạy khi push thẳng lên `main`; chỉ `deploy.yml` chạy.

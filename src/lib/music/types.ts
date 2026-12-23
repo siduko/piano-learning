@@ -26,7 +26,7 @@ export interface Piece {
   minor?: boolean;
   notes: Note[];
   tags?: string[];
-  source: "builtin" | "import" | "catalog" | "generated";
+  source: "builtin" | "import" | "catalog" | "generated" | "studio";
 }
 
 /** Định dạng file JSON gọn dùng cho thư viện công khai (public/library). */

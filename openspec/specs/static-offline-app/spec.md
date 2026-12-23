@@ -2,9 +2,7 @@
 
 ## Purpose
 Ứng dụng tiếng Việt chạy hoàn toàn phía trình duyệt, xuất tĩnh cho GitHub Pages và dùng được offline. Mã nguồn: next.config.ts, src/lib/base-path.ts, public/sw.js, src/components/app-shell.tsx.
-
 ## Requirements
-
 ### Requirement: Không có phía máy chủ
 Hệ thống SHALL build thành file tĩnh (`output: export`) và lưu mọi dữ liệu người dùng trong trình duyệt.
 
@@ -28,8 +26,9 @@ Hệ thống SHALL dùng được trên điện thoại, tablet và máy tính, 
 
 #### Scenario: Màn hình hẹp
 - **WHEN** dưới breakpoint lg
-- **THEN** điều hướng chuyển xuống thanh đáy
+- **THEN** sidebar đổi thành thanh đáy năm mục, cửa sổ mở toàn màn hình
 
 #### Scenario: Đang luyện
 - **WHEN** route /practice
 - **THEN** ẩn điều hướng để dành chỗ cho bản nhạc
+

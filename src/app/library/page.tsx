@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Download, FileUp, Globe, Link2, Play, Plus, Search, Trash2 } from "lucide-react";
+import { Download, FileUp, Globe, Link2, Pencil, Play, Plus, Search, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { PdfImportGuide } from "@/components/pdf-import-guide";
 import { Badge } from "@/components/ui/badge";
@@ -146,15 +146,25 @@ export default function LibraryPage() {
         </TabsList>
 
         <TabsContent value="mine" className="space-y-6 pt-4">
-          {imported.filter(matches).length > 0 ? (
-            <Section title="Đã nhập / đã thêm">
-              {imported.filter(matches).map((p) => (
+          {[
+            { title: "Sáng tác của tôi", list: imported.filter((p) => p.source === "studio" && matches(p)) },
+            { title: "Đã nhập / đã thêm", list: imported.filter((p) => p.source !== "studio" && matches(p)) },
+          ].map(({ title, list }) => list.length > 0 ? (
+            <Section key={title} title={title}>
+              {list.map((p) => (
                 <PieceRow
                   key={p.id}
                   p={p}
                   best={stats[p.id]?.best}
                   actions={
                     <>
+                      {p.source === "studio" ? (
+                        <Button asChild variant="ghost" size="icon">
+                          <Link href={`/studio?piece=${encodeURIComponent(p.id)}`} aria-label="Sửa trong Studio">
+                            <Pencil className="size-4" />
+                          </Link>
+                        </Button>
+                      ) : null}
                       <Button variant="ghost" size="icon" onClick={() => exportPiece(p)} aria-label="Xuất JSON">
                         <Download className="size-4" />
                       </Button>
@@ -175,7 +185,7 @@ export default function LibraryPage() {
                 />
               ))}
             </Section>
-          ) : null}
+          ) : null)}
           {[1, 2, 3, 4].map((lv) => {
             const list = BUILTIN_PIECES.filter((p) => p.level === lv && matches(p));
             return list.length ? (

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { CheckCircle2, Circle, Clock, Lock } from "lucide-react";
+import { CheckCircle2, ChevronRight, Circle, Clock, Eye, Lock } from "lucide-react";
 import { Badges } from "@/components/learn/badges";
 import { DailyGoal } from "@/components/learn/daily-goal";
 import { SkillMap } from "@/components/learn/skill-map";
@@ -26,6 +26,15 @@ export default function LearnPage() {
           Mỗi bài gồm hình minh hoạ trực quan và bài tập thực hành. Hoàn thành bài khi mọi bài tập đạt yêu cầu (nhạc ≥ 70%, bài kiểm tra ≥ 80%).
         </p>
       </header>
+
+      <Link href="/reading" className="flex items-center gap-3 rounded-xl border bg-card p-4 transition-colors hover:border-primary/60">
+        <Eye className="size-6 shrink-0" />
+        <span className="min-w-0 flex-1">
+          <span className="block font-medium">Đọc nhạc nhanh</span>
+          <span className="block text-sm text-muted-foreground">Mỗi lần một đoạn mới để luyện nhìn khuông và chơi theo nhịp.</span>
+        </span>
+        <ChevronRight className="size-5 shrink-0" />
+      </Link>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <DailyGoal />

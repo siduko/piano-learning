@@ -2,11 +2,17 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { LATEST_EVENT, type EventId } from "../events";
 
 export type NoteLabels = "none" | "letter" | "solfege";
 
 export interface SettingsState {
   theme: "system" | "light" | "dark";
+  /** trang trí theo sự kiện */
+  eventTheme: EventId;
+  /** theme mới nhất người dùng đã được chuyển sang (xem themeRelease) */
+  themeSeen: string;
+  sidebarCollapsed: boolean;
   volume: number;
   /** Phát tiếng synth khi bấm phím (tắt nếu đàn thật đã có loa) */
   soundOnInput: "auto" | "on" | "off";
@@ -31,6 +37,9 @@ export interface SettingsState {
 
 const defaults = {
   theme: "system" as const,
+  eventTheme: LATEST_EVENT as EventId,
+  themeSeen: "",
+  sidebarCollapsed: false,
   volume: 0.8,
   soundOnInput: "auto" as const,
   noteLabels: "letter" as NoteLabels,
