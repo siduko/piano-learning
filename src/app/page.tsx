@@ -4,11 +4,11 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { NoteStaff } from "@/components/home/note-staff";
 import { DailyGoal } from "@/components/learn/daily-goal";
-import { PianoKeyboard } from "@/components/piano-keyboard";
+import { PianoDock } from "@/components/piano/piano-dock";
+import { useKeyboardView } from "@/components/piano/use-keyboard-view";
 import { Button } from "@/components/ui/button";
-import { unlockAudio } from "@/lib/audio/synth";
 import { LESSONS, LEVELS, drillStatKey, lessonProgress } from "@/lib/curriculum";
-import { useHydrated, useNarrowScreen, usePressedKeys } from "@/lib/hooks";
+import { useHydrated, usePressedKeys } from "@/lib/hooks";
 import { useMidi } from "@/lib/input/midi";
 import { pianoInput } from "@/lib/input/piano-input";
 import { PIECE_BY_ID } from "@/lib/music/pieces";
@@ -36,9 +36,9 @@ export default function HomePage() {
   const connected = useMidi((s) => s.inputs.length > 0);
   const labels = useSettings((s) => s.noteLabels);
   const pressed = usePressedKeys();
-  const narrow = useNarrowScreen();
   const [note, setNote] = useState(60);
   const [picked, setPicked] = useState<string | null>(null);
+  const kb = useKeyboardView({ lo: 48, hi: 83 }, [note]);
 
   useEffect(() => pianoInput.subscribe((e) => e.type === "on" && setNote(e.midi)), []);
 
@@ -50,24 +50,13 @@ export default function HomePage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-12 p-4 md:p-8">
-      <section className="space-y-4">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <h1 className="max-w-xl text-4xl font-extrabold leading-tight md:text-5xl">Gõ một phím. Xem nó nằm đâu trên khuông.</h1>
+      <section data-focus-root className="space-y-4">
+        <div data-focus-sheet className="flex flex-wrap content-center items-end justify-center gap-4 md:justify-between">
+          <h1 data-focus-hide className="max-w-xl text-4xl font-extrabold leading-tight md:text-5xl">Gõ một phím. Xem nó nằm đâu trên khuông.</h1>
           <NoteStaff midi={note} />
         </div>
-        <div onPointerDown={() => void unlockAudio()}>
-          <PianoKeyboard
-            lo={narrow ? 60 : 48}
-            hi={83}
-            height={180}
-            labels={labels}
-            pressed={pressed}
-            marks={new Map([[note, { hand: "right" as const }]])}
-            onDown={(m) => pianoInput.noteOn(m, 90, "screen")}
-            onUp={(m) => pianoInput.noteOff(m, "screen")}
-          />
-        </div>
-        <div className="flex flex-wrap items-center gap-4 border-b pb-6">
+        <PianoDock view={kb} height={180} labels={labels} pressed={pressed} marks={new Map([[note, { hand: "right" as const }]])} />
+        <div data-focus-hide className="flex flex-wrap items-center gap-4 border-b pb-6">
           <div className="min-w-0 flex-1 basis-72">
             <p className="text-lg font-semibold">{next ? `Tiếp theo: ${next.title}` : "Bạn đã xong cả lộ trình"}</p>
             <p className="text-muted-foreground">{next ? `${next.minutes} phút · ${next.goal}` : "Chọn một bản nhạc để chơi tiếp."}</p>

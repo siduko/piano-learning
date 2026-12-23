@@ -2,6 +2,7 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import type { KeyZoom } from "../music/keyboard-layout";
 import { LATEST_EVENT, type EventId } from "../events";
 
 export type NoteLabels = "none" | "letter" | "solfege";
@@ -18,6 +19,8 @@ export interface SettingsState {
   soundOnInput: "auto" | "on" | "off";
   noteLabels: NoteLabels;
   keyboardRange: "auto" | 49 | 61 | 88;
+  /** mức thu phóng bàn phím trên màn hình */
+  keyZoom: KeyZoom;
   /** ms; dương = thiết bị bị trễ → trừ bớt khi chấm */
   latencyMs: number;
   metronomeVolume: number;
@@ -44,6 +47,7 @@ const defaults = {
   soundOnInput: "auto" as const,
   noteLabels: "letter" as NoteLabels,
   keyboardRange: "auto" as const,
+  keyZoom: "auto" as KeyZoom,
   latencyMs: 0,
   metronomeVolume: 0.6,
   midiOutId: "",

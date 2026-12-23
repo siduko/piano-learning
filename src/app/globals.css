@@ -227,3 +227,56 @@ html[data-event]:not([data-event="classic"]) .event-garland {
 .dark {
   color-scheme: dark;
 }
+
+/* nhận xét bay lên rồi tan */
+@keyframes fx-float {
+  0% { transform: translateY(8px) scale(0.8); opacity: 0; }
+  15% { transform: translateY(0) scale(1.08); opacity: 1; }
+  65% { opacity: 1; }
+  100% { transform: translateY(-32px) scale(1); opacity: 0; }
+}
+.fx-float {
+  animation: fx-float 0.9s ease-out forwards;
+}
+
+/* ── Chế độ tập trung: chỉ còn vùng data-focus-root phủ kín màn hình ── */
+html[data-focus] body {
+  overflow: hidden;
+}
+html[data-focus] [data-focus-root] {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.5rem;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  margin: 0;
+  padding: 0.5rem;
+  overflow: auto;
+  border: 0;
+  border-radius: 0;
+  background: var(--background);
+}
+html[data-focus] [data-focus-root] > * {
+  margin-block: 0;
+}
+html[data-focus] [data-focus-root] [data-focus-hide],
+html[data-focus="keys"] [data-focus-root] [data-focus-sheet],
+html[data-focus] .event-particle {
+  display: none !important;
+}
+html[data-focus] [data-focus-root] [data-focus-sheet] {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: auto;
+}
+html[data-focus] [data-focus-root] [data-focus-keys] {
+  flex: none;
+}
+html[data-focus] [data-focus-sheet] .sheet {
+  max-height: 100%;
+}

@@ -28,7 +28,9 @@ function handleMessage(ev: MIDIMessageEvent) {
   const t = ev.timeStamp || performance.now();
   if (status === 0x90 && d[2] > 0) pianoInput.noteOn(d[1], d[2], "midi", t);
   else if (status === 0x80 || (status === 0x90 && d[2] === 0)) pianoInput.noteOff(d[1], "midi", t);
-  else if (status === 0xb0 && d[1] === 64) pianoInput.setSustain(d[2] >= 64);
+  else if (status === 0xb0 && d[1] === 64) pianoInput.setPedal("damper", d[2] >= 64);
+  else if (status === 0xb0 && d[1] === 66) pianoInput.setPedal("sostenuto", d[2] >= 64);
+  else if (status === 0xb0 && d[1] === 67) pianoInput.setPedal("soft", d[2] >= 64);
   else if (status === 0xb0 && (d[1] === 123 || d[1] === 120)) pianoInput.releaseAll();
 }
 
@@ -100,6 +102,13 @@ export function midiOut(outputId: string | undefined) {
     },
     off(midi: number, at?: number) {
       port?.send([0x80, midi, 0], at);
+    },
+    program(n: number) {
+      port?.send([0xc0, n]);
+    },
+    /** value 0..1 */
+    control(cc: number, value: number) {
+      port?.send([0xb0, cc, Math.round(Math.max(0, Math.min(1, value)) * 127)]);
     },
     panic() {
       port?.send([0xb0, 123, 0]);

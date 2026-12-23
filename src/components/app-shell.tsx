@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
-import { BarChart3, PanelLeftClose, PanelLeftOpen, Piano, Settings } from "lucide-react";
+import { BarChart3, PanelLeftClose, PanelLeftOpen, Piano, Settings, SlidersHorizontal } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { hydrateStores, useHydrated } from "@/lib/hooks";
 import { useMidi } from "@/lib/input/midi";
@@ -20,6 +20,8 @@ import { Button } from "@/components/ui/button";
 import { Toaster } from "@/components/ui/sonner";
 import { InputBridge } from "@/components/input-bridge";
 import { MidiPanel } from "@/components/midi-panel";
+import { FocusEscape } from "@/components/piano/focus-escape";
+import { SoundPanel } from "@/components/piano/sound-panel";
 import { BASE_PATH } from "@/lib/base-path";
 import { APP_VERSION } from "@/lib/store/updates";
 
@@ -33,6 +35,7 @@ const NAV: { key: NavKey; href: string; label: string; also?: string[] }[] = [
 
 const WINDOWS: Record<WindowId, { title: string; icon: typeof Piano }> = {
   midi: { title: "Kết nối đàn", icon: Piano },
+  piano: { title: "Âm thanh đàn", icon: SlidersHorizontal },
   progress: { title: "Tiến độ", icon: BarChart3 },
   settings: { title: "Cài đặt", icon: Settings },
 };
@@ -73,7 +76,7 @@ function Windows() {
   const { title, icon: Icon } = WINDOWS[open];
   return (
     <AppWindow key={open} title={title} icon={<Icon className="size-4" />} onClose={() => show(null)}>
-      {open === "progress" ? <ProgressPanel /> : open === "settings" ? <SettingsPanel /> : <div className="p-4"><MidiPanel /></div>}
+      {open === "progress" ? <ProgressPanel /> : open === "settings" ? <SettingsPanel /> : open === "piano" ? <SoundPanel /> : <div className="p-4"><MidiPanel /></div>}
     </AppWindow>
   );
 }
@@ -123,6 +126,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-dvh">
       <InputBridge />
+      <FocusEscape />
       {!immersive ? (
         <aside
           className={cn(
@@ -157,6 +161,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </nav>
           <div className="mt-auto flex flex-col gap-1 pt-3">
             {tool("midi")}
+            {tool("piano")}
             {tool("progress")}
             {tool("settings")}
             <Button
@@ -185,7 +190,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 Piano Học
               </Link>
               <MidiChip />
-              {(["progress", "settings"] as const).map((id) => {
+              {(["piano", "progress", "settings"] as const).map((id) => {
                 const { title, icon: Icon } = WINDOWS[id];
                 return (
                   <Button key={id} variant="ghost" size="icon" onClick={() => show(id)} aria-label={title}>

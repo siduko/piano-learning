@@ -92,7 +92,7 @@ export default function EarPage() {
 
   return (
     <GameShell title="Luyện tai" lo={60} hi={72} flashes={flashes} marks={running && seq.length ? new Map([[seq[0], { hand: "right" }]]) : undefined}>
-      <div className="flex flex-wrap items-center gap-3">
+      <div data-focus-hide className="flex flex-wrap items-center gap-3">
         <Segmented
           value={level}
           onChange={(v) => {

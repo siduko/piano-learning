@@ -6,13 +6,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Circle, Delete, FilePlus2, GraduationCap, Play, Save, Square, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { FxCanvas, useEffectsOn, type FxHandle } from "@/components/fx-canvas";
-import { PianoKeyboard } from "@/components/piano-keyboard";
+import { PianoDock } from "@/components/piano/piano-dock";
+import { useKeyboardView } from "@/components/piano/use-keyboard-view";
 import { Segmented } from "@/components/segmented";
 import { SheetMusic, type SheetHandle } from "@/components/sheet-music";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { click, unlockAudio } from "@/lib/audio/synth";
-import { useHydrated, useNarrowScreen, usePressedKeys } from "@/lib/hooks";
+import { useHydrated, usePressedKeys } from "@/lib/hooks";
 import { getImported, saveImported, slugify } from "@/lib/import";
 import { pianoInput } from "@/lib/input/piano-input";
 import { chordName } from "@/lib/music/chords";
@@ -49,7 +50,7 @@ export function StudioView() {
   const effects = useEffectsOn();
   const labels = useSettings((s) => s.noteLabels);
   const pressed = usePressedKeys();
-  const narrow = useNarrowScreen();
+  const kb = useKeyboardView({ lo: LO, hi: HI }, pressed);
 
   const [mode, setMode] = useState<"step" | "record">("step");
   const [dur, setDur] = useState("1");
@@ -224,8 +225,8 @@ export function StudioView() {
   const chord = chordName(held);
 
   return (
-    <div className="mx-auto max-w-5xl space-y-2 p-4 md:px-6">
-      <header className="flex flex-wrap items-center gap-2">
+    <div data-focus-root className="mx-auto max-w-5xl space-y-2 p-4 md:px-6">
+      <header data-focus-hide className="flex flex-wrap items-center gap-2">
         <h1 className="mr-auto text-2xl font-bold">Studio sáng tác</h1>
         <Button variant="ghost" onClick={fresh} disabled={busy}>
           <FilePlus2 className="size-4" /> Bản mới
@@ -251,7 +252,7 @@ export function StudioView() {
         ) : null}
       </header>
 
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+      <div data-focus-hide className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
         <Input aria-label="Tên bản nhạc" className="w-56" value={draft.title} onChange={(e) => edit({ title: e.target.value })} />
         <label className="flex items-center gap-1.5">
           Tempo
@@ -301,7 +302,7 @@ export function StudioView() {
         />
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
+      <div data-focus-hide className="flex flex-wrap items-center gap-2">
         <Segmented
           value={mode}
           onChange={(v) => !busy && setMode(v)}
@@ -358,30 +359,47 @@ export function StudioView() {
         </Button>
       </div>
 
-      <div className="rounded-xl border bg-card p-2">
+      <div data-focus-sheet className="rounded-xl border bg-card p-2">
         <SheetMusic ref={sheet} piece={piece} className="h-48" />
       </div>
-      <p className="text-xs text-muted-foreground">
+      <p data-focus-hide className="text-xs text-muted-foreground">
         Giữ nhiều phím để tạo hợp âm. Mỗi tay một bè: nốt ngân chồng lên nốt sau hoặc vắt qua vạch nhịp được vẽ ngắn lại.
       </p>
 
-      <div className="relative h-16 overflow-hidden rounded-xl border bg-bed text-white">
+      <div data-focus-hide className="relative h-16 overflow-hidden rounded-xl border bg-bed text-white">
         <p className="absolute inset-x-0 top-3 text-center text-2xl font-extrabold">
           {chord ?? held.map((m) => noteNameVi(m, draft.fifths)).join(" · ")}
         </p>
-        <FxCanvas ref={fx} lo={LO} hi={HI} held={() => (effects ? [...pianoInput.down.keys()].map((m) => [m, hue(m)] as [number, string]) : [])} />
+        <FxCanvas ref={fx} lo={kb.lo} hi={kb.hi} held={() => (effects ? [...pianoInput.down.keys()].map((m) => [m, hue(m)] as [number, string]) : [])} />
       </div>
-      <div onPointerDown={() => void unlockAudio()}>
-        <PianoKeyboard
-          lo={narrow ? HI - 24 : LO}
-          hi={HI}
-          height={120}
-          labels={labels}
-          pressed={pressed}
-          onDown={(m) => pianoInput.noteOn(m, 90, "screen")}
-          onUp={(m) => pianoInput.noteOff(m, "screen")}
-        />
-      </div>
+      <PianoDock
+        view={kb}
+        height={120}
+        labels={labels}
+        pressed={pressed}
+        focusActions={
+          recording ? (
+            <Button size="sm" variant="destructive" className="h-8" onClick={stopRecording}>
+              <Square className="size-4" /> Dừng ghi
+            </Button>
+          ) : phase === "playing" ? (
+            <Button size="sm" variant="secondary" className="h-8" onClick={stopPlayback}>
+              <Square className="size-4" /> Dừng
+            </Button>
+          ) : (
+            <>
+              {mode === "record" ? (
+                <Button size="sm" variant="secondary" className="h-8" onClick={record}>
+                  <Circle className="size-4 fill-bad text-bad" /> Ghi
+                </Button>
+              ) : null}
+              <Button size="sm" variant="secondary" className="h-8" onClick={play} disabled={!draft.notes.length}>
+                <Play className="size-4" /> Nghe lại
+              </Button>
+            </>
+          )
+        }
+      />
     </div>
   );
 }

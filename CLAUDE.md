@@ -34,6 +34,8 @@ openspec validate --specs --strict     # kiểm tra specs
 
 Khung ứng dụng là `AppShell`: sidebar 5 mục (thanh đáy khi hẹp); Tiến độ, Cài đặt, Kết nối đàn là cửa sổ (`lib/store/windows.ts`, nội dung ở `components/panels`, route `/progress`, `/settings` dùng lại). Theme sự kiện: phát hành theme mới bằng cách thêm vào cuối `EVENT_IDS` (người dùng được chuyển sang một lần); tên và màu ở `lib/events.ts`, icon ở `components/events`, viền ở `globals.css` theo `html[data-event]`. Studio (`/studio`): logic thuần ở `lib/studio/compose.ts`, lưu vào IndexedDB với `source: "studio"`.
 
+Bàn phím ở mọi màn là `PianoDock` + `useKeyboardView` (`components/piano`): thu phóng bằng cách đổi `lo..hi` đang hiện, nên `FallingNotes`/`FxCanvas` phải nhận cùng `lo..hi` đó. Chế độ tập trung là CSS theo `html[data-focus]`: màn có đàn đánh dấu `data-focus-root` (phủ màn hình), `data-focus-sheet` (ẩn ở "chỉ phím"), `data-focus-hide`. Tiếng đàn: cài đặt ở `lib/store/piano.ts`, phần thuần ở `lib/audio/sound.ts`, `voices.ts`, `pedals.ts`; chỉ đổi âm phát ra, không đổi nốt đem chấm.
+
 Không có code phía máy chủ. Settings, tiến độ và bản nháp studio ở localStorage (zustand, `skipHydration`, được `AppShell` nạp qua `hydrateStores()`; chờ `useHydrated()` trước khi dựa vào dữ liệu). Bài nhập ở IndexedDB.
 
 **Mô hình chung** là `Piece` / `Note` (`lib/music/types.ts`): thời gian tính bằng **beat = nốt đen**, ô nhịp dài `timeSig[0]*4/timeSig[1]` beat. Giây chỉ xuất hiện trong engine và judge. Mọi nguồn bài đều quy về `Piece`, và `lib/piece-source.ts#loadPiece(id)` tìm theo thứ tự: dựng sẵn (`pieces.ts`, viết bằng DSL `dsl.ts`) → sinh ngẫu nhiên (id `gen-…`, `generator.ts`) → IndexedDB (`lib/import`).

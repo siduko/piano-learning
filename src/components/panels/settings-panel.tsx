@@ -15,6 +15,7 @@ import { blip, unlockAudio } from "@/lib/audio/synth";
 import { EVENT_IDS, EVENT_NAMES, resolveEvent } from "@/lib/events";
 import { midiOut, useMidi } from "@/lib/input/midi";
 import { useInsights } from "@/lib/store/insights";
+import { usePiano } from "@/lib/store/piano";
 import { useProgress } from "@/lib/store/progress";
 import { useSettings } from "@/lib/store/settings";
 import { APP_VERSION, CAN_UPDATE, useUpdates } from "@/lib/store/updates";
@@ -26,7 +27,7 @@ export function SettingsPanel() {
   const fileRef = useRef<HTMLInputElement>(null);
 
   const exportData = () => {
-    const data = { settings: { ...s, set: undefined, reset: undefined }, progress: useProgress.getState(), insights: useInsights.getState() };
+    const data = { settings: { ...s, set: undefined, reset: undefined }, progress: useProgress.getState(), insights: useInsights.getState(), piano: usePiano.getState() };
     const blob = new Blob([JSON.stringify(data, (k, v) => (typeof v === "function" ? undefined : v), 2)], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
@@ -41,6 +42,7 @@ export function SettingsPanel() {
       if (d.progress) useProgress.setState(d.progress);
       if (d.settings) useSettings.setState(d.settings);
       if (d.insights) useInsights.setState(d.insights);
+      if (d.piano) usePiano.setState(d.piano);
       toast.success("Đã khôi phục dữ liệu");
     } catch {
       toast.error("File sao lưu không hợp lệ");

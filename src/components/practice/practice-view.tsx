@@ -13,7 +13,9 @@ import { FallingNotes, type FallingHandle } from "@/components/falling-notes";
 import { MidiChip } from "@/components/app-shell";
 import { FxCanvas, useEffectsOn, type FxHandle } from "@/components/fx-canvas";
 import { ComboHud } from "@/components/practice/combo-hud";
-import { PianoKeyboard, type FlashKind, type KeyMark } from "@/components/piano-keyboard";
+import type { FlashKind, KeyMark } from "@/components/piano-keyboard";
+import { PianoDock } from "@/components/piano/piano-dock";
+import { useKeyboardView } from "@/components/piano/use-keyboard-view";
 import { Segmented } from "@/components/segmented";
 import { SheetMusic, type SheetHandle } from "@/components/sheet-music";
 import { MeasureStrip } from "@/components/practice/measure-strip";
@@ -241,6 +243,7 @@ function Stage({ piece, initialMode, lesson }: { piece: Piece; initialMode?: Mod
     const { lo, hi } = pieceRange(piece);
     return autoRange(lo, hi, settings.keyboardRange);
   }, [piece, settings.keyboardRange]);
+  const kb = useKeyboardView(range, keyView.marks.keys());
 
   const start = () => {
     void unlockAudio();
@@ -297,9 +300,9 @@ function Stage({ piece, initialMode, lesson }: { piece: Piece; initialMode?: Mod
   const showFalling = view !== "sheet";
 
   return (
-    <div className="flex h-dvh flex-col bg-background">
+    <div data-focus-root className="flex h-dvh flex-col bg-background">
       {/* thanh tiêu đề */}
-      <header className="flex items-center gap-3 border-b px-3 py-2">
+      <header data-focus-hide className="flex items-center gap-3 border-b px-3 py-2">
         <Button variant="ghost" size="icon" onClick={() => (lesson ? router.push(`/learn/${lesson}/#thuc-hanh`) : router.back())} aria-label="Quay lại">
           <ArrowLeft className="size-5" />
         </Button>
@@ -320,7 +323,7 @@ function Stage({ piece, initialMode, lesson }: { piece: Piece; initialMode?: Mod
       </header>
 
       {/* điều khiển */}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b bg-muted/30 px-3 py-2">
+      <div data-focus-hide className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b bg-muted/30 px-3 py-2">
         <Segmented
           value={mode}
           onChange={(v) => setMode(v)}
@@ -403,23 +406,25 @@ function Stage({ piece, initialMode, lesson }: { piece: Piece; initialMode?: Mod
         </div>
       </div>
 
-      <MeasureStrip
-        total={total}
-        loop={loop}
-        scores={measureScores}
-        wrong={wrongBars}
-        heat={heat}
-        disabled={running}
-        onToggle={onMeasureClick}
-      />
+      <div data-focus-hide>
+        <MeasureStrip
+          total={total}
+          loop={loop}
+          scores={measureScores}
+          wrong={wrongBars}
+          heat={heat}
+          disabled={running}
+          onToggle={onMeasureClick}
+        />
+      </div>
 
       {/* tiến độ */}
-      <div className="h-1 bg-muted">
+      <div data-focus-hide className="h-1 bg-muted">
         <div ref={progressRef} className="h-full bg-primary" style={{ width: 0 }} />
       </div>
 
       {/* sân khấu */}
-      <div className="relative flex min-h-0 flex-1 flex-col">
+      <div data-focus-sheet className="relative flex min-h-0 flex-1 flex-col">
         {showSheet ? (
           <SheetMusic
             ref={sheetRef}
@@ -431,8 +436,8 @@ function Stage({ piece, initialMode, lesson }: { piece: Piece; initialMode?: Mod
           />
         ) : null}
         {showFalling ? (
-          <div className="relative min-h-0 flex-1 bg-muted">
-            <FallingNotes ref={fallingRef} engine={engine} lo={range.lo} hi={range.hi} ghost={ghost?.presses} />
+          <div data-focus-hide={view === "both" || undefined} className="relative min-h-0 flex-1 bg-muted">
+            <FallingNotes ref={fallingRef} engine={engine} lo={kb.lo} hi={kb.hi} ghost={ghost?.presses} />
             {mode === "wait" && status === "running" ? (
               <p className="pointer-events-none absolute left-1/2 top-2 -translate-x-1/2 rounded-full bg-background/80 px-3 py-1 text-xs text-muted-foreground">
                 Bấm đúng nốt đang sáng trên đàn để đi tiếp
@@ -445,8 +450,8 @@ function Stage({ piece, initialMode, lesson }: { piece: Piece; initialMode?: Mod
           <>
             <FxCanvas
               ref={fxRef}
-              lo={range.lo}
-              hi={range.hi}
+              lo={kb.lo}
+              hi={kb.hi}
               held={() => (running ? [...pianoInput.down.keys()].map((m) => [m, `--hand-${keyView.marks.get(m)?.hand ?? "right"}`] as [number, string]) : [])}
             />
             {running ? <ComboHud combo={combo} /> : null}
@@ -475,17 +480,25 @@ function Stage({ piece, initialMode, lesson }: { piece: Piece; initialMode?: Mod
         ) : null}
       </div>
 
-      <PianoKeyboard
-        lo={range.lo}
-        hi={range.hi}
+      <PianoDock
+        view={kb}
+        focusActions={
+          running ? (
+            <Button variant="destructive" size="sm" className="h-8" onClick={stop}>
+              <Square className="size-4" /> {countdown > 0 ? `Đếm ${countdown}` : "Dừng"}
+            </Button>
+          ) : (
+            <Button size="sm" className="h-8" onClick={start}>
+              <Play className="size-4" /> {status === "finished" ? "Chơi lại" : "Bắt đầu"}
+            </Button>
+          )
+        }
         marks={keyView.marks}
         flashes={keyView.flashes}
         pressed={pressed}
         labels={settings.noteLabels}
         showFingers={settings.showFingers}
         height={Math.min(190, Math.max(120, Math.round(typeof window !== "undefined" ? window.innerHeight * 0.2 : 150)))}
-        onDown={(m) => pianoInput.noteOn(m, 90, "screen")}
-        onUp={(m) => pianoInput.noteOff(m, "screen")}
       />
 
       <ReportDialog

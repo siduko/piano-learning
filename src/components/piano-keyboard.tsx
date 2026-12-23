@@ -27,8 +27,8 @@ interface Props {
   onDown?: (midi: number) => void;
   onUp?: (midi: number) => void;
   className?: string;
-  /** chiều cao (px) */
-  height?: number;
+  /** chiều cao (px hoặc giá trị CSS) */
+  height?: number | string;
   /** các phím được tô màu tuỳ ý (dùng cho hình minh hoạ bài học) */
   accents?: Map<number, string>;
 }
@@ -95,13 +95,20 @@ function PianoKeyboardBase({
           interactive
             ? (e) => {
                 e.preventDefault();
-                (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
                 onDown?.(k.midi);
+                // nghe trên window: phím có thể bị lướt khỏi màn hình khi ngón tay còn giữ
+                const id = e.pointerId;
+                const release = (ev: PointerEvent) => {
+                  if (ev.pointerId !== id) return;
+                  window.removeEventListener("pointerup", release);
+                  window.removeEventListener("pointercancel", release);
+                  onUp?.(k.midi);
+                };
+                window.addEventListener("pointerup", release);
+                window.addEventListener("pointercancel", release);
               }
             : undefined
         }
-        onPointerUp={interactive ? () => onUp?.(k.midi) : undefined}
-        onPointerCancel={interactive ? () => onUp?.(k.midi) : undefined}
         className={cn(
           "absolute top-0 flex select-none flex-col items-center justify-end border text-[10px] font-medium transition-colors duration-75",
           interactive && "cursor-pointer",

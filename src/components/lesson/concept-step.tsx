@@ -3,7 +3,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { RotateCcw } from "lucide-react";
 import { LessonVisual } from "@/components/lesson-visual";
-import { PianoKeyboard, type FlashKind, type KeyMark } from "@/components/piano-keyboard";
+import type { FlashKind, KeyMark } from "@/components/piano-keyboard";
+import { PianoDock } from "@/components/piano/piano-dock";
+import { useKeyboardView } from "@/components/piano/use-keyboard-view";
 import { SheetMusic } from "@/components/sheet-music";
 import { Button } from "@/components/ui/button";
 import { blip, unlockAudio } from "@/lib/audio/synth";
@@ -100,10 +102,12 @@ function Challenge({
   state.found.forEach((m) => marks.set(m, { hand: "right", done: true }));
   if (state.done && task.kind === "find") task.options.forEach((o) => o.forEach((m) => marks.set(m, { hand: "right", done: true })));
 
+  const kb = useKeyboardView({ lo, hi }, marks.size ? marks.keys() : pressed);
   const progress = task.kind === "play" ? `${state.step}/${task.steps.length} nốt` : null;
 
   return (
-    <div className="space-y-3" onPointerDown={() => void unlockAudio()}>
+    <div data-focus-root className="space-y-3" onPointerDown={() => void unlockAudio()}>
+      <div data-focus-sheet className="flex flex-col justify-center gap-3">
       {piece ? <SheetMusic piece={piece} compact className="rounded-md border bg-card px-2" /> : null}
       <div aria-live="polite" className="flex min-h-9 flex-wrap items-center gap-3">
         <p className="font-semibold">{state.done ? "Đúng rồi!" : task.prompt}</p>
@@ -122,16 +126,14 @@ function Challenge({
           </Button>
         ) : null}
       </div>
-      <PianoKeyboard
-        lo={lo}
-        hi={hi}
+      </div>
+      <PianoDock
+        view={kb}
         height={170}
         labels={task.kind === "find" && !task.reveal && !state.done ? "blank" : "solfege"}
         marks={marks}
         flashes={flash}
         pressed={pressed}
-        onDown={(m) => pianoInput.noteOn(m, 90, "screen")}
-        onUp={(m) => pianoInput.noteOff(m, "screen")}
       />
     </div>
   );

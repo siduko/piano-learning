@@ -9,6 +9,8 @@ export interface NoteEvent {
   source: InputSource;
 }
 
+export type Pedal = "damper" | "sostenuto" | "soft";
+
 type Listener = (e: NoteEvent) => void;
 
 /**
@@ -18,8 +20,9 @@ type Listener = (e: NoteEvent) => void;
 class PianoInput {
   private listeners = new Set<Listener>();
   readonly down = new Map<number, InputSource>();
-  sustain = false;
-  private sustainListeners = new Set<(v: boolean) => void>();
+  /** thay object mới mỗi lần đổi để dùng được với useSyncExternalStore */
+  pedals: Readonly<Record<Pedal, boolean>> = { damper: false, sostenuto: false, soft: false };
+  private pedalListeners = new Set<(pedal: Pedal, down: boolean) => void>();
 
   subscribe(fn: Listener) {
     this.listeners.add(fn);
@@ -28,10 +31,10 @@ class PianoInput {
     };
   }
 
-  onSustain(fn: (v: boolean) => void) {
-    this.sustainListeners.add(fn);
+  onPedal(fn: (pedal: Pedal, down: boolean) => void) {
+    this.pedalListeners.add(fn);
     return () => {
-      this.sustainListeners.delete(fn);
+      this.pedalListeners.delete(fn);
     };
   }
 
@@ -47,9 +50,10 @@ class PianoInput {
     this.emit({ type: "off", midi, velocity: 0, t, source });
   }
 
-  setSustain(v: boolean) {
-    this.sustain = v;
-    this.sustainListeners.forEach((f) => f(v));
+  setPedal(pedal: Pedal, down: boolean) {
+    if (this.pedals[pedal] === down) return;
+    this.pedals = { ...this.pedals, [pedal]: down };
+    this.pedalListeners.forEach((f) => f(pedal, down));
   }
 
   releaseAll() {

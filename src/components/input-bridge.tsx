@@ -1,9 +1,12 @@
 "use client";
 
 import { useEffect } from "react";
-import { pressNote, releaseAll, releaseNote, setVolume, unlockAudio } from "@/lib/audio/synth";
-import { autoConnectMidi } from "@/lib/input/midi";
+import { pressNote, releaseAll, releaseNote, setSound, setVolume, unlockAudio } from "@/lib/audio/synth";
+import { Pedals } from "@/lib/audio/pedals";
+import { voiceById } from "@/lib/audio/voices";
+import { autoConnectMidi, midiOut } from "@/lib/input/midi";
 import { KEYBOARD_MAP, pianoInput } from "@/lib/input/piano-input";
+import { usePiano } from "@/lib/store/piano";
 import { useSettings } from "@/lib/store/settings";
 
 /**
@@ -46,26 +49,47 @@ export function InputBridge() {
     window.addEventListener("keyup", up);
 
     // Âm thanh khi bấm phím
-    const sustained = new Set<number>();
+    const pedals = new Pedals();
     const off = pianoInput.subscribe((e) => {
       const { soundOnInput } = useSettings.getState();
       const audible = soundOnInput === "on" || (soundOnInput === "auto" && e.source !== "midi");
-      if (!audible) return;
       if (e.type === "on") {
-        sustained.delete(e.midi);
-        pressNote(e.midi, e.velocity);
-      } else if (pianoInput.sustain) sustained.add(e.midi);
-      else releaseNote(e.midi);
+        pedals.noteOn(e.midi);
+        if (audible) pressNote(e.midi, e.velocity, pianoInput.pedals.soft);
+      } else if (pedals.noteOff(e.midi)) releaseNote(e.midi);
     });
-    const offSus = pianoInput.onSustain((v) => {
-      if (!v) {
-        sustained.forEach((m) => releaseNote(m));
-        sustained.clear();
-      }
+    const offPedal = pianoInput.onPedal((pedal, on) => {
+      if (pedal === "damper") pedals.setDamper(on).forEach(releaseNote);
+      else if (pedal === "sostenuto") pedals.setSostenuto(on).forEach(releaseNote);
     });
 
     const unsub = useSettings.subscribe((s) => setVolume(s.volume));
     setVolume(useSettings.getState().volume);
+
+    // tiếng đàn: cập nhật synth, và đàn thật nếu người dùng bật gửi
+    let sent = "";
+    const syncSound = () => {
+      const piano = usePiano.getState();
+      const { midiOutId, volume } = useSettings.getState();
+      setSound(piano);
+      if (!piano.sendToPiano || !midiOutId) {
+        sent = "";
+        return;
+      }
+      const program = voiceById(piano.voice).program;
+      const reverb = piano.reverb === "off" ? 0 : piano.reverbDepth;
+      const key = [midiOutId, program, volume, reverb, piano.chorus].join();
+      if (key === sent) return;
+      sent = key;
+      const out = midiOut(midiOutId);
+      out.program(program);
+      out.control(7, volume);
+      out.control(91, reverb);
+      out.control(93, piano.chorus);
+    };
+    const unsubPiano = usePiano.subscribe(syncSound);
+    const unsubOut = useSettings.subscribe(syncSound);
+    syncSound();
 
     return () => {
       window.removeEventListener("pointerdown", unlock);
@@ -73,8 +97,10 @@ export function InputBridge() {
       window.removeEventListener("keydown", down);
       window.removeEventListener("keyup", up);
       off();
-      offSus();
+      offPedal();
       unsub();
+      unsubPiano();
+      unsubOut();
       releaseAll();
     };
   }, []);

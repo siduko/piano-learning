@@ -84,7 +84,7 @@ export default function ShootPage() {
 
   return (
     <GameShell title="Bắn nốt" lo={36} hi={83}>
-      <div className="flex flex-wrap items-center gap-3">
+      <div data-focus-hide className="flex flex-wrap items-center gap-3">
         <Segmented
           value={clef}
           onChange={(v) => {

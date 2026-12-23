@@ -2,9 +2,7 @@
 
 ## Purpose
 Hiển thị trực quan bản nhạc: khuông nhạc có con trỏ, thác nốt và bàn phím gợi ý phím, ngón tay. Mã nguồn: src/lib/notation, src/components/sheet-music.tsx, falling-notes.tsx, piano-keyboard.tsx.
-
 ## Requirements
-
 ### Requirement: Khuông nhạc
 Hệ thống SHALL vẽ khuông bằng VexFlow với hoá biểu, số chỉ nhịp, dấu lặng, dấu luyến trong ô nhịp, tự chọn khuông đôi, khoá Sol hoặc khoá Fa theo các tay có nốt.
 
@@ -44,3 +42,15 @@ Thác nốt và bàn phím SHALL dùng xanh dương cho tay phải và cam cho t
 #### Scenario: Bài hai tay
 - **WHEN** có nốt cả hai tay
 - **THEN** hai tay phân biệt được bằng xanh và cam
+
+### Requirement: Thu phóng bàn phím
+Người học SHALL chọn được mức hiện phím: tự động, vừa bài, đủ 88 phím, hoặc 1 đến 4 quãng tám, và lướt được sang hai bên. Thác nốt và hiệu ứng SHALL thẳng cột với phím ở mọi mức.
+
+#### Scenario: Màn nhỏ
+- **WHEN** ở mức tự động mà phím trắng sẽ hẹp hơn 28px
+- **THEN** chỉ hiện một khoảng phím đủ rộng
+
+#### Scenario: Nốt ngoài khoảng
+- **WHEN** nốt cần bấm nằm ngoài khoảng đang hiện
+- **THEN** bàn phím tự lướt tới nốt đó
+

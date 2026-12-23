@@ -59,3 +59,52 @@ export function autoRange(pieceLo: number, pieceHi: number, mode: "auto" | 49 | 
   hi = Math.min(108, hi);
   return { lo, hi };
 }
+
+/** Mức thu phóng: tự động, vừa bài, đủ 88 phím, hoặc số quãng tám đang hiện. */
+export type KeyZoom = "auto" | "fit" | "full" | 1 | 2 | 3 | 4;
+
+/** Phím trắng hẹp hơn mức này thì khó bấm bằng tay. */
+export const MIN_KEY_PX = 28;
+const COMFY_KEY_PX = 34;
+
+/** Mọi phím trắng của đàn 88 phím (A0..C8). */
+export const WHITES: number[] = Array.from({ length: 88 }, (_, i) => i + 21).filter((m) => !isBlack(m));
+
+/** Số phím trắng được hiện; null = hiện trọn khoảng gốc, không cần lướt. */
+export function windowSize(range: { lo: number; hi: number }, zoom: KeyZoom, widthPx: number): number | null {
+  if (typeof zoom === "number") return zoom * 7 + 1;
+  if (zoom !== "auto" || widthPx <= 0) return null;
+  const base = layoutKeyboard(range.lo, range.hi).whites;
+  return widthPx / base >= MIN_KEY_PX ? null : Math.max(8, Math.floor(widthPx / COMFY_KEY_PX));
+}
+
+const clampStart = (start: number, count: number) => Math.max(0, Math.min(WHITES.length - count, start));
+/** vị trí phím trắng ngay tại hoặc ngay dưới nốt */
+const whiteIndex = (midi: number) => {
+  let i = 0;
+  while (i + 1 < WHITES.length && WHITES[i + 1] <= midi) i++;
+  return i;
+};
+
+/** Đặt khoảng hiện vào giữa các nốt cho trước. */
+export function centerStart(count: number, notes: number[]) {
+  const mid = (Math.min(...notes) + Math.max(...notes)) / 2;
+  return clampStart(whiteIndex(mid) - Math.floor(count / 2), count);
+}
+
+/** Lướt ít nhất có thể để các nốt nằm trong khoảng hiện; quá rộng thì ưu tiên nốt thấp. */
+export function followStart(start: number, count: number, notes: number[]) {
+  if (!notes.length) return clampStart(start, count);
+  const first = whiteIndex(Math.min(...notes));
+  const top = Math.max(...notes);
+  const last = whiteIndex(top) + (isBlack(top) ? 1 : 0);
+  let next = start;
+  if (last > next + count - 1) next = last - count + 2;
+  if (first < next) next = first - 1;
+  return clampStart(next, count);
+}
+
+export function windowRange(start: number, count: number) {
+  const s = clampStart(start, count);
+  return { lo: WHITES[s], hi: WHITES[s + count - 1] };
+}

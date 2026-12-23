@@ -4,7 +4,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CheckCircle2, RotateCcw, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { PianoKeyboard, type FlashKind, type KeyMark } from "@/components/piano-keyboard";
+import type { FlashKind, KeyMark } from "@/components/piano-keyboard";
+import { PianoDock } from "@/components/piano/piano-dock";
+import { useKeyboardView } from "@/components/piano/use-keyboard-view";
 import { SheetMusic } from "@/components/sheet-music";
 import { blip, unlockAudio } from "@/lib/audio/synth";
 import { drillStatKey, type DrillConfig } from "@/lib/curriculum";
@@ -190,10 +192,11 @@ export function NoteDrill({ drill }: { drill: DrillConfig }) {
     if (wrongNow >= 2) q.targets.forEach((t) => m.set(t, { hand: "right" }));
     return m;
   }, [wrongNow, q]);
+  const kb = useKeyboardView(range, hints.size ? hints.keys() : pressed);
 
   if (done) {
     return (
-      <div className="space-y-4 rounded-xl border bg-card p-6 text-center">
+      <div data-focus-root className="space-y-4 rounded-xl border bg-card p-6 text-center">
         <CheckCircle2 className="mx-auto size-10 text-good" />
         <p className="text-2xl font-bold">{done.score}%</p>
         <p className="text-sm text-muted-foreground">
@@ -208,8 +211,8 @@ export function NoteDrill({ drill }: { drill: DrillConfig }) {
   }
 
   return (
-    <div className="space-y-3 rounded-xl border bg-card p-4" onPointerDown={() => void unlockAudio()}>
-      <div className="flex items-center justify-between gap-3 text-sm">
+    <div data-focus-root className="space-y-3 rounded-xl border bg-card p-4" onPointerDown={() => void unlockAudio()}>
+      <div data-focus-hide className="flex items-center justify-between gap-3 text-sm">
         <span className="font-medium">
           Câu {index + 1}/{rounds}
         </span>
@@ -217,7 +220,7 @@ export function NoteDrill({ drill }: { drill: DrillConfig }) {
         <span className="text-muted-foreground">{best ? `Kỷ lục ${best}%` : ""}</span>
       </div>
 
-      <div className="grid items-center gap-3 md:grid-cols-[minmax(0,260px)_1fr]">
+      <div data-focus-sheet className="grid content-center items-center gap-3 md:grid-cols-[minmax(0,260px)_1fr]">
         {piece ? <SheetMusic piece={piece} compact className="rounded-lg bg-background/50" /> : null}
         <div className="text-center md:text-left">
           <p className="text-xl font-semibold">{q.prompt}</p>
@@ -230,17 +233,7 @@ export function NoteDrill({ drill }: { drill: DrillConfig }) {
         </div>
       </div>
 
-      <PianoKeyboard
-        lo={range.lo}
-        hi={range.hi}
-        marks={hints}
-        flashes={flash}
-        pressed={pressed}
-        labels={labels}
-        height={140}
-        onDown={(m) => pianoInput.noteOn(m, 90, "screen")}
-        onUp={(m) => pianoInput.noteOff(m, "screen")}
-      />
+      <PianoDock view={kb} marks={hints} flashes={flash} pressed={pressed} labels={labels} height={140} />
     </div>
   );
 }
