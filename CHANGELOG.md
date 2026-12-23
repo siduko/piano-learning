@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.6.0 — 2026-12-23
+
+- feat: chế độ tập trung, thu phóng bàn phím, bảng Âm thanh đàn (2b58390)
+
 ## v0.5.1 — 2026-12-23
 
 - fix: hết lỗi hydration ở bảng kết nối đàn (b59b18b)
