@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.5.1 — 2026-12-23
+
+- fix: hết lỗi hydration ở bảng kết nối đàn (b59b18b)
+
 ## v0.5.0 — 2026-12-23
 
 - feat: giao diện kiểu ứng dụng, Studio sáng tác, theme Noel và kiểm tra cập nhật (80b3554)
