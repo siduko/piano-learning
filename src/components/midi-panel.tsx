@@ -1,12 +1,17 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { AlertTriangle, CheckCircle2, Cable, Usb, Smartphone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useMidi, isLikelyYamaha } from "@/lib/input/midi";
 import { pianoInput } from "@/lib/input/piano-input";
 import { noteName } from "@/lib/music/theory";
+
+const noSubscribe = () => () => {};
+const hasWebMidi = () => "requestMIDIAccess" in navigator;
+// lúc dựng tĩnh coi như có hỗ trợ: Node cũng có `navigator` nhưng không có Web MIDI
+const assumeWebMidi = () => true;
 
 export function MidiPanel() {
   const { status, error, inputs, outputs, connect } = useMidi();
@@ -20,12 +25,11 @@ export function MidiPanel() {
     [],
   );
 
-  const supported = typeof navigator !== "undefined" && "requestMIDIAccess" in navigator;
+  const supported = useSyncExternalStore(noSubscribe, hasWebMidi, assumeWebMidi);
 
   return (
     <div className="space-y-4 text-sm">
-      {!supported && status !== "idle" ? null : null}
-      {status === "unsupported" || (!supported && typeof navigator !== "undefined") ? (
+      {status === "unsupported" || !supported ? (
         <div className="flex gap-3 rounded-lg border border-warn/50 bg-warn/10 p-3">
           <AlertTriangle className="mt-0.5 size-5 shrink-0 text-warn" />
           <div className="space-y-1">
