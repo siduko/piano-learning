@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.7.0 — 2026-12-24
+
+- fix: hướng dẫn gỡ chặn khi bị từ chối quyền MIDI (61778f4)
+- feat: cài đặt giữ màn hình sáng, mặc định bật (b174c04)
+- fix: phát mẫu khi chạy nền, chấm nốt đầu bấm sớm, bố cục màn hẹp (ecae31d)
+- feat: thêm Nơi Này Có Anh và Cause I Love You vào danh mục công khai (9b11c91)
+
 ## v0.6.0 — 2026-12-23
 
 - feat: chế độ tập trung, thu phóng bàn phím, bảng Âm thanh đàn (2b58390)
