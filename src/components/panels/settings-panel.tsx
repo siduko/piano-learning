@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, useSyncExternalStore } from "react";
 import { Download, RefreshCw, RotateCcw, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { runForceUpdate } from "@/components/app/update-popups";
@@ -20,9 +20,15 @@ import { useProgress } from "@/lib/store/progress";
 import { useSettings } from "@/lib/store/settings";
 import { APP_VERSION, CAN_UPDATE, useUpdates } from "@/lib/store/updates";
 
+const noSubscribe = () => () => {};
+const hasWakeLock = () => "wakeLock" in navigator;
+// lúc dựng tĩnh coi như có hỗ trợ (xem midi-panel)
+const assumeWakeLock = () => true;
+
 export function SettingsPanel() {
   const s = useSettings();
   const effects = useEffectsOn();
+  const canKeepAwake = useSyncExternalStore(noSubscribe, hasWakeLock, assumeWakeLock);
   const outputs = useMidi((m) => m.outputs);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -126,6 +132,12 @@ export function SettingsPanel() {
           <CardTitle>Hiển thị</CardTitle>
         </CardHeader>
         <CardContent className="space-y-5">
+          <Row
+            label="Giữ màn hình sáng"
+            hint={canKeepAwake ? "Màn hình không tự tắt khi đang mở ứng dụng, kể cả lúc bạn chỉ chơi trên đàn." : "Trình duyệt này không hỗ trợ. Hãy tăng thời gian tắt màn hình trong cài đặt của máy."}
+          >
+            <Switch aria-label="Giữ màn hình sáng" checked={canKeepAwake && s.keepAwake} onCheckedChange={(v) => s.set({ keepAwake: v })} disabled={!canKeepAwake} />
+          </Row>
           <Row label="Giao diện">
             <Segmented
               value={s.theme}

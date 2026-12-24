@@ -34,6 +34,8 @@ export interface SettingsState {
   /** hiện "bóng ma" của lượt tốt nhất */
   ghost: boolean;
   dailyGoalMin: number;
+  /** không cho màn hình tự tắt khi đang mở ứng dụng */
+  keepAwake: boolean;
   set: (patch: Partial<Omit<SettingsState, "set" | "reset">>) => void;
   reset: () => void;
 }
@@ -57,6 +59,7 @@ const defaults = {
   effects: null as boolean | null,
   ghost: false,
   dailyGoalMin: 15,
+  keepAwake: true,
 };
 
 export const useSettings = create<SettingsState>()(

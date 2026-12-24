@@ -9,6 +9,7 @@ import { hydrateStores, useHydrated } from "@/lib/hooks";
 import { useMidi } from "@/lib/input/midi";
 import { useSettings } from "@/lib/store/settings";
 import { useWindows, type WindowId } from "@/lib/store/windows";
+import { holdWakeLock } from "@/lib/wake-lock";
 import { EVENT_NAMES } from "@/lib/events";
 import { AppWindow } from "@/components/app/app-window";
 import { UpdatePopups } from "@/components/app/update-popups";
@@ -90,6 +91,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const setSettings = useSettings((s) => s.set);
   const show = useWindows((s) => s.show);
   useTheme();
+  const keepAwake = useSettings((s) => s.keepAwake);
+
+  // chờ nạp cài đặt để không xin khoá khi người dùng đã tắt
+  useEffect(() => (ready && keepAwake ? holdWakeLock() : undefined), [ready, keepAwake]);
 
   useEffect(() => {
     document.documentElement.dataset.event = event;
