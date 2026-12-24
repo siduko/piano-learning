@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.7.1 — 2026-12-24
+
+- fix: thác nốt không bị bản nhạc ép mất chỗ ở màn hình thấp (9c07174)
+
 ## v0.7.0 — 2026-12-24
 
 - fix: hướng dẫn gỡ chặn khi bị từ chối quyền MIDI (61778f4)

@@ -1,6 +1,6 @@
 {
   "name": "piano-learning",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "private": true,
   "appMinVersion": "0.0.0",
   "scripts": {
