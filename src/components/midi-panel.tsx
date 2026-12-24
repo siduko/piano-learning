@@ -55,6 +55,23 @@ export function MidiPanel() {
         {status === "error" ? <Badge variant="destructive">Lỗi: {error}</Badge> : null}
       </div>
 
+      {status === "denied" ? (
+        <div role="alert" className="flex gap-3 rounded-lg border border-warn/50 bg-warn/10 p-3">
+          <AlertTriangle className="mt-0.5 size-5 shrink-0 text-warn" />
+          <div className="space-y-1">
+            <p className="font-medium">Trình duyệt đang chặn quyền MIDI của trang này</p>
+            <p className="text-muted-foreground">
+              Bấm lại nút sẽ không hiện hộp hỏi quyền. Hãy mở lại quyền: chạm biểu tượng bên trái thanh địa chỉ →{" "}
+              <b>Quyền</b> → <b>Thiết bị MIDI</b> → <b>Cho phép</b> (hoặc <b>Đặt lại quyền</b>), rồi tải lại trang.
+            </p>
+            <p className="text-muted-foreground">
+              Không thấy mục đó: vào menu <b>⋮</b> của Chrome → <b>Cài đặt</b> → <b>Cài đặt trang web</b> →{" "}
+              <b>Thiết bị MIDI</b>, rồi bỏ chặn trang này.
+            </p>
+          </div>
+        </div>
+      ) : null}
+
       {status === "ready" ? (
         <div className="space-y-2">
           <p className="font-medium">Thiết bị đầu vào</p>
