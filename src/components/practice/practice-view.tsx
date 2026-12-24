@@ -449,7 +449,7 @@ function Stage({ piece, initialMode, lesson }: { piece: Piece; initialMode?: Mod
             loop={loop}
             scores={measureScores}
             onMeasureClick={onMeasureClick}
-            className={cn("min-h-0 border-b bg-card", showFalling ? "flex-[1.05]" : "flex-1")}
+            className={cn("min-h-0 border-b bg-card", showFalling ? "flex-[1.05] [--sheet-cap:60%]" : "flex-1")}
           />
         ) : null}
         {showFalling ? (

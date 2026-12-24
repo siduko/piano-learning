@@ -80,8 +80,9 @@ export function SheetMusic({ piece, ref, className, loop, onMeasureClick, scores
     },
   }));
 
-  // khung hẹp vẫn phải thấy trọn một dòng nhạc (cả khuông tay trái)
-  const minHeight = layout && !compact ? `min(${layout.systems[0].bottom + 8}px, 100%)` : undefined;
+  // khung hẹp vẫn phải thấy trọn một dòng nhạc (cả khuông tay trái); nơi nào có nội dung
+  // khác bên dưới thì đặt --sheet-cap để bản nhạc không chiếm hết chỗ
+  const minHeight = layout && !compact ? `min(${layout.systems[0].bottom + 8}px, var(--sheet-cap, 100%))` : undefined;
 
   return (
     <div ref={scroller} style={{ minHeight }} className={cn("sheet relative overflow-y-auto overflow-x-hidden", className)}>
