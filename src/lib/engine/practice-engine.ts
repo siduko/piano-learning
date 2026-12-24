@@ -1,4 +1,4 @@
-import { click, playNote } from "../audio/synth";
+import { audioStalled, click, playNote, unlockAudio } from "../audio/synth";
 import type { NoteEvent } from "../input/piano-input";
 import { midiOut } from "../input/midi";
 import { clickUnit } from "../music/theory";
@@ -12,7 +12,7 @@ import {
   type HandSel,
 } from "../music/piece-utils";
 import type { Hand, Note, Piece } from "../music/types";
-import { expectedFromNotes, Judge, type Grade, type NoteOnResult, type Report } from "../scoring/judge";
+import { DEFAULT_WINDOWS, expectedFromNotes, Judge, type Grade, type NoteOnResult, type Report } from "../scoring/judge";
 
 export type Mode = "watch" | "wait" | "play";
 export type Status = "idle" | "countin" | "running" | "finished";
@@ -82,6 +82,10 @@ export interface EngineHandlers {
 }
 
 const LOOKAHEAD_MS = 140;
+/** tab ẩn / tắt màn hình: bộ đếm giờ có thể thưa đi nên hẹn trước xa hơn */
+export const HIDDEN_LOOKAHEAD_MS = 1500;
+/** trễ quá mức này thì bỏ tiếng đã lỡ thay vì phát bù */
+const LATE_MS = 250;
 
 export class PracticeEngine {
   cfg: EngineConfig;
@@ -112,6 +116,8 @@ export class PracticeEngine {
   /** đối với wait mode: beat hiện tại */
   private waitBeat = 0;
   private restart: ReturnType<typeof setTimeout> | undefined;
+  /** tiếng đã hẹn giờ, để dừng phiên thì huỷ được */
+  private queued: { end: number; cancel: () => void }[] = [];
   readonly flashes = new Map<number, { kind: "perfect" | "good" | "ok" | "miss" | "extra"; t: number }>();
 
   constructor(cfg: EngineConfig, handlers: EngineHandlers = {}) {
@@ -190,18 +196,27 @@ export class PracticeEngine {
 
   stop(emit = true) {
     clearTimeout(this.restart);
+    // chạy xong tự nhiên thì để tiếng ngân hết
+    if (this.status === "running" || this.status === "countin") this.queued.forEach((q) => q.cancel());
+    this.queued = [];
     if (this.cfg.demoToPiano && this.cfg.midiOutId) midiOut(this.cfg.midiOutId).panic();
     if (emit && this.status !== "idle") this.setStatus("idle");
     else if (!emit) this.status = "idle";
   }
 
   /** Gọi mỗi khung hình. */
-  tick(now = performance.now()) {
+  tick(now = performance.now(), lookahead = LOOKAHEAD_MS) {
     if (this.status === "idle" || this.status === "finished" || this.isWait) return;
     if (this.status === "countin" && now >= this.t0) this.setStatus("running");
 
-    const horizon = now + LOOKAHEAD_MS;
+    const horizon = now + lookahead;
     const unitMs = this.clickUnitBeats * this.spb * 1000;
+
+    const stalled = audioStalled();
+    if (stalled) void unlockAudio();
+    // lúc mới bắt đầu AudioContext đang được mở khoá, vẫn hẹn tiếng như thường
+    const mute = stalled && now - this.startedAt > 1000;
+    this.queued = this.queued.filter((q) => q.end > now);
 
     // metronome + đếm nhịp
     for (;;) {
@@ -209,9 +224,10 @@ export class PracticeEngine {
       if (at > horizon) break;
       const beat = this.fromBeat + this.nextClick * this.clickUnitBeats;
       if (beat >= this.toBeat - 1e-6) break;
-      if (this.nextClick < 0 || this.cfg.metronome) {
+      if ((this.nextClick < 0 || this.cfg.metronome) && !mute && at > now - LATE_MS) {
         const strong = Math.abs(beat / this.mlen - Math.round(beat / this.mlen)) < 1e-6;
-        click(at, strong, this.cfg.metronomeVol);
+        const cancel = click(at, strong, this.cfg.metronomeVol);
+        if (cancel) this.queued.push({ end: at + 80, cancel });
       }
       this.nextClick++;
     }
@@ -224,11 +240,17 @@ export class PracticeEngine {
         const at = this.t0 + (n.start - this.fromBeat) * this.spb * 1000;
         if (at > horizon) break;
         const durSec = Math.max(0.08, n.dur * this.spb * 0.95);
+        this.nextNote++;
+        const end = at + durSec * 1000;
+        // nốt đã lỡ (máy ngủ, trang bị đóng băng) thì bỏ, nếu không sẽ vang dồn một lúc
+        if (at < now - LATE_MS) continue;
         if (out?.available) {
           out.on(n.midi, 80, at);
-          out.off(n.midi, at + durSec * 1000);
-        } else playNote(n.midi, 78, at, durSec);
-        this.nextNote++;
+          out.off(n.midi, end);
+        } else if (!mute) {
+          const voice = playNote(n.midi, 78, at, durSec);
+          if (voice) this.queued.push({ end, cancel: voice.cancel });
+        }
       }
     } else if (this.judge) {
       const tSec = (now - this.t0) / 1000 - this.cfg.latencyMs / 1000;
@@ -251,8 +273,10 @@ export class PracticeEngine {
     if (this.status === "idle" || this.status === "finished") return;
     const mode = this.cfg.mode;
 
-    if (mode === "play" && this.judge && this.status === "running") {
+    if (mode === "play" && this.judge) {
       const tSec = (ev.t - this.t0) / 1000 - this.cfg.latencyMs / 1000;
+      // đang đếm nhịp vào: chỉ nhận nốt đầu bấm sớm trong cửa sổ chấm, còn lại là bấm thử
+      if (this.status === "countin" && tSec < -DEFAULT_WINDOWS.ok) return;
       const r: NoteOnResult = this.judge.noteOn(ev.midi, tSec);
       this.presses.push([this.fromBeat + tSec / this.spb, ev.midi]);
       if (r.kind === "hit") {

@@ -8,6 +8,10 @@ Chấm điểm một lượt chơi theo nhịp, tổng hợp báo cáo và đưa
 ### Requirement: Cửa sổ chấm nốt
 Hệ thống SHALL ghép mỗi lần bấm với nốt chưa chơi cùng cao độ gần nhất trong ±250ms và xếp hạng perfect (≤70ms), good (≤140ms) hoặc ok (≤250ms).
 
+#### Scenario: Bấm sớm nốt đầu
+- **WHEN** đang đếm nhịp vào mà bấm trong 250ms trước nốt đầu
+- **THEN** lần bấm được chấm như sau khi hết đếm nhịp; bấm sớm hơn thì bỏ qua
+
 #### Scenario: Quá hạn
 - **WHEN** đã qua 250ms sau thời điểm của nốt mà chưa bấm
 - **THEN** nốt bị tính miss

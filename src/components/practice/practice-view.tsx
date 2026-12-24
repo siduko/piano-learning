@@ -20,8 +20,10 @@ import { Segmented } from "@/components/segmented";
 import { SheetMusic, type SheetHandle } from "@/components/sheet-music";
 import { MeasureStrip } from "@/components/practice/measure-strip";
 import { ReportDialog } from "@/components/practice/report-dialog";
-import { blip, unlockAudio } from "@/lib/audio/synth";
+import { blip, setBackgroundAudio, unlockAudio } from "@/lib/audio/synth";
+import { startTicker } from "@/lib/engine/ticker";
 import {
+  HIDDEN_LOOKAHEAD_MS,
   PracticeEngine,
   type EngineConfig,
   type FinishResult,
@@ -192,6 +194,21 @@ function Stage({ piece, initialMode, lesson }: { piece: Piece; initialMode?: Mod
   useEffect(() => pianoInput.subscribe((e) => engine.handleInput(e)), [engine]);
   useEffect(() => () => engine.stop(false), [engine]);
 
+  // tab ẩn / tắt màn hình: khung hình ngừng chạy, giữ engine chạy bằng ticker
+  useEffect(
+    () =>
+      startTicker(() => {
+        if (document.hidden) engine.tick(performance.now(), HIDDEN_LOOKAHEAD_MS);
+      }, 100),
+    [engine],
+  );
+  const demoPlaying = mode === "watch" && status === "running";
+  useEffect(() => {
+    if (!demoPlaying) return;
+    setBackgroundAudio(true);
+    return () => setBackgroundAudio(false);
+  }, [demoPlaying]);
+
   // vòng lặp khung hình
   const sheetRef = useRef<SheetHandle>(null);
   const fallingRef = useRef<FallingHandle>(null);
@@ -328,9 +345,9 @@ function Stage({ piece, initialMode, lesson }: { piece: Piece; initialMode?: Mod
           value={mode}
           onChange={(v) => setMode(v)}
           options={[
-            { value: "watch", label: <span className="flex items-center gap-1"><Eye className="size-3.5" />Xem mẫu</span> },
-            { value: "wait", label: <span className="flex items-center gap-1"><Footprints className="size-3.5" />Học từng nốt</span> },
-            { value: "play", label: <span className="flex items-center gap-1"><Gauge className="size-3.5" />Chấm điểm</span> },
+            { value: "watch", label: <span className="flex items-center gap-1"><Eye className="hidden size-3.5 sm:block" />Xem mẫu</span> },
+            { value: "wait", label: <span className="flex items-center gap-1"><Footprints className="hidden size-3.5 sm:block" />Học từng nốt</span> },
+            { value: "play", label: <span className="flex items-center gap-1"><Gauge className="hidden size-3.5 sm:block" />Chấm điểm</span> },
           ]}
         />
         <Segmented

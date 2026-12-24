@@ -99,6 +99,8 @@ export function setSound(next: PianoSound) {
 
 interface Voice {
   stop: (at?: number) => void;
+  /** tắt ngay, kể cả tiếng đã hẹn giờ mà chưa vang */
+  cancel: () => void;
 }
 const live = new Map<number, Voice>();
 
@@ -124,6 +126,18 @@ export function getCtx(): AudioContext | null {
 export async function unlockAudio() {
   const c = getCtx();
   if (c && c.state !== "running") await c.resume();
+}
+
+/** AudioContext đang bị hệ điều hành treo: tiếng hẹn lúc này sẽ dồn lại rồi vang cùng lúc. */
+export function audioStalled() {
+  return !!ctx && ctx.state !== "running";
+}
+
+/** iOS: xin phát tiếp khi khoá màn hình / rời trình duyệt (Safari 16.4+). */
+export function setBackgroundAudio(on: boolean) {
+  if (typeof navigator === "undefined") return;
+  const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
+  if (session) session.type = on ? "playback" : "auto";
 }
 
 export function setVolume(v: number) {
@@ -199,7 +213,15 @@ function playPart(c: AudioContext, part: Part, velocity: number, t0: number, dur
     oscs.forEach((o) => o.stop(when + release + 0.05));
   };
   if (durSec !== undefined) stopCtx(t0 + durSec);
-  return { stop: (atMs) => stopCtx(toCtxTime(c, atMs)) };
+  const cancel = () => {
+    const t = c.currentTime;
+    out.gain.cancelScheduledValues(t);
+    out.gain.setValueAtTime(out.gain.value, t);
+    out.gain.exponentialRampToValueAtTime(0.0001, t + 0.03);
+    // dừng trước giờ bắt đầu thì oscillator không bao giờ phát
+    oscs.forEach((o) => o.stop(t + 0.05));
+  };
+  return { stop: (atMs) => stopCtx(toCtxTime(c, atMs)), cancel };
 }
 
 /** Phát một phím theo tiếng đang chọn; trả về hàm dừng. dur (giây) = thời gian giữ trước khi nhả. */
@@ -208,7 +230,7 @@ export function playNote(midi: number, velocity = 90, atPerfMs?: number, durSec?
   if (!c || !fx) return null;
   const t0 = toCtxTime(c, atPerfMs);
   const parts = routeNote(midi, sound).map((p) => playPart(c, p, velocity, t0, durSec));
-  return { stop: (at) => parts.forEach((p) => p.stop(at)) };
+  return { stop: (at) => parts.forEach((p) => p.stop(at)), cancel: () => parts.forEach((p) => p.cancel()) };
 }
 
 /** Dùng cho phím bấm trực tiếp: giữ đến khi nhả. */
@@ -243,6 +265,7 @@ export function click(atPerfMs: number, accent = false, vol = 0.5) {
   o.connect(g).connect(master);
   o.start(t0);
   o.stop(t0 + 0.08);
+  return () => o.stop();
 }
 
 /** Âm báo đúng/sai cho bài tập. */

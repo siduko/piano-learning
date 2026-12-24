@@ -21,6 +21,14 @@ Hệ thống SHALL mở trang /practice theo tham số `piece` (bắt buộc), `
 - **WHEN** bật `demoToPiano` và cổng MIDI OUT đã chọn đang khả dụng
 - **THEN** nốt mẫu phát qua MIDI OUT thay cho synth
 
+#### Scenario: Chạy nền
+- **WHEN** đang phát mẫu mà chuyển tab, mất focus hoặc tắt màn hình
+- **THEN** tiếp tục phát đúng nhịp nếu trình duyệt còn cho trang chạy
+
+#### Scenario: Trang bị treo
+- **WHEN** hệ thống treo trang hoặc âm thanh rồi chạy lại
+- **THEN** bỏ các nốt đã lỡ, SHALL NOT phát bù dồn một lúc
+
 ### Requirement: Chế độ học từng nốt
 Ở chế độ `wait`, hệ thống SHALL đứng tại cụm nốt cùng thời điểm cho tới khi người chơi bấm đủ mọi nốt của cụm; tốc độ và metronome không áp dụng.
 

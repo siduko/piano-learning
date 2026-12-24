@@ -72,14 +72,19 @@ export function SheetMusic({ piece, ref, className, loop, onMeasureClick, scores
       c.style.height = `${pos.system.bottom - pos.system.top}px`;
       if (follow && lastSystem.current !== pos.system.top) {
         lastSystem.current = pos.system.top;
-        const target = Math.max(0, pos.system.top - sc.clientHeight * 0.18);
+        // chừa lề trên, nhưng không đẩy đáy dòng nhạc ra ngoài khung
+        const spare = Math.max(0, sc.clientHeight - (pos.system.bottom - pos.system.top));
+        const target = Math.max(0, pos.system.top - Math.min(sc.clientHeight * 0.18, spare));
         sc.scrollTo({ top: target, behavior: "smooth" });
       }
     },
   }));
 
+  // khung hẹp vẫn phải thấy trọn một dòng nhạc (cả khuông tay trái)
+  const minHeight = layout && !compact ? `min(${layout.systems[0].bottom + 8}px, 100%)` : undefined;
+
   return (
-    <div ref={scroller} className={cn("sheet relative overflow-y-auto overflow-x-hidden", className)}>
+    <div ref={scroller} style={{ minHeight }} className={cn("sheet relative overflow-y-auto overflow-x-hidden", className)}>
       <div className="relative text-foreground" style={{ minHeight: layout?.height }}>
         <div ref={host} />
         {layout && !compact ? (

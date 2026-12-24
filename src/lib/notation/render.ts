@@ -91,7 +91,7 @@ export function renderSheet(host: HTMLElement, piece: Piece, width: number): She
 
   rows.forEach((idxs, si) => {
     const y0 = si * SYSTEM_H;
-    layout.systems.push({ top: y0 + TREBLE_Y - 8, bottom: y0 + (lay === "grand" ? BASS_Y : TREBLE_Y) + 62 });
+    layout.systems.push({ top: y0 + TREBLE_Y - 8, bottom: y0 + bassY + 90 });
     const headW = head(si === 0);
     const free = usable - headW;
     const sum = idxs.reduce((a, i) => a + base[i], 0);
