@@ -11,8 +11,10 @@ export interface Recommendation {
   tone: "primary" | "warn" | "good";
 }
 
-export function nextLesson(pieces: Record<string, PieceStat>, done: string[]): Lesson | undefined {
-  return LESSONS.find((l) => !lessonProgress(l, pieces, done).complete);
+/** Ưu tiên bài đang học dở; không có thì bài chưa xong đầu tiên. */
+export function nextLesson(pieces: Record<string, PieceStat>, done: string[], last?: string | null): Lesson | undefined {
+  const open = LESSONS.filter((l) => !lessonProgress(l, pieces, done).complete);
+  return open.find((l) => l.id === last) ?? open[0];
 }
 
 /** Điểm trung bình theo kỹ năng, dựa trên lịch sử chơi gần đây. */
@@ -40,9 +42,10 @@ export function recommend(
   done: string[],
   history: Attempt[],
   midiConnected: boolean,
+  lastLesson?: string | null,
 ): Recommendation[] {
   const out: Recommendation[] = [];
-  const next = nextLesson(pieces, done);
+  const next = nextLesson(pieces, done, lastLesson);
 
   if (!midiConnected) {
     out.push({

@@ -36,6 +36,8 @@ export interface SettingsState {
   dailyGoalMin: number;
   /** không cho màn hình tự tắt khi đang mở ứng dụng */
   keepAwake: boolean;
+  /** dải 88 phím thu nhỏ phía trên đàn */
+  keyMap: boolean;
   set: (patch: Partial<Omit<SettingsState, "set" | "reset">>) => void;
   reset: () => void;
 }
@@ -60,6 +62,7 @@ const defaults = {
   ghost: false,
   dailyGoalMin: 15,
   keepAwake: true,
+  keyMap: true,
 };
 
 export const useSettings = create<SettingsState>()(

@@ -25,13 +25,13 @@ describe("phiên bản", () => {
 
 describe("theme sự kiện", () => {
   it("người chưa từng được chuyển thì sang theme mới nhất", () => {
-    expect(themeRelease("")).toEqual({ eventTheme: "noel", themeSeen: "noel" });
+    expect(themeRelease("")).toEqual({ eventTheme: "newyear", themeSeen: "newyear" });
   });
   it("đã chuyển rồi thì giữ lựa chọn của người dùng", () => {
-    expect(themeRelease("noel")).toBeNull();
+    expect(themeRelease("newyear")).toBeNull();
   });
   it("bản phát hành có theme mới thì chuyển lại", () => {
-    expect(themeRelease("classic", "noel")).toEqual({ eventTheme: "noel", themeSeen: "noel" });
+    expect(themeRelease("noel", "newyear")).toEqual({ eventTheme: "newyear", themeSeen: "newyear" });
   });
   it("lựa chọn không còn tồn tại thì dùng theme mới nhất", () => {
     expect(resolveEvent("classic")).toBe("classic");

@@ -4,11 +4,15 @@
 Trang trí theo sự kiện, phát hành theo đợt. Mã nguồn: src/lib/events.ts, src/components/events, src/app/globals.css.
 ## Requirements
 ### Requirement: Chọn theme sự kiện
-Người dùng SHALL chọn được Cơ bản hoặc một theme sự kiện đã phát hành (đợt này: Noel). Mặc định là theme phát hành mới nhất.
+Người dùng SHALL chọn được Cơ bản hoặc bất kỳ theme sự kiện nào đã phát hành (Noel, Năm mới), qua các thẻ xem trước tên, biểu tượng và màu. Mặc định là theme phát hành mới nhất.
 
 #### Scenario: Người dùng mới
 - **WHEN** chưa từng chọn
-- **THEN** dùng theme Noel
+- **THEN** dùng theme Năm mới
+
+#### Scenario: Chọn lại theme cũ
+- **WHEN** đang dùng Năm mới và chọn Noel
+- **THEN** dùng Noel, giữ nguyên sau khi tải lại
 
 ### Requirement: Chuyển sang theme mới khi phát hành
 Khi bản phát hành có theme mới, ứng dụng SHALL chuyển mọi người dùng sang theme đó đúng một lần; sau đó lựa chọn của người dùng SHALL được giữ, kể cả qua các bản phát hành không thêm theme.

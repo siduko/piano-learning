@@ -185,6 +185,8 @@
 /* ── Theme sự kiện: chỉ viền, icon và hiệu ứng ── */
 html[data-event="noel"] { --event-a: #1f6b45; --event-b: #a3261b; }
 html.dark[data-event="noel"] { --event-a: #5cc58d; --event-b: #f0776b; }
+html[data-event="newyear"] { --event-a: #9a6b00; --event-b: #b02a63; }
+html.dark[data-event="newyear"] { --event-a: #f2c94c; --event-b: #f783ac; }
 
 html[data-event]:not([data-event="classic"]) :is([data-slot="card"], .bg-card, .app-window) {
   border-color: var(--event-a);

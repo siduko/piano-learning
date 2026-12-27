@@ -1,14 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { ArrowLeft, ArrowRight, CheckCircle2, ExternalLink, Play } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConceptStep } from "@/components/lesson/concept-step";
-import { NoteDrill } from "@/components/note-drill";
-import { LESSON_BY_ID, LEVELS, drillStatKey, lessonProgress, nextLessonAfter } from "@/lib/curriculum";
+import { LessonDrills } from "@/components/lesson/lesson-drills";
+import { LESSON_BY_ID, LEVELS, lessonProgress, nextLessonAfter } from "@/lib/curriculum";
+import { useHydrated } from "@/lib/hooks";
 import { PIECE_BY_ID } from "@/lib/music/pieces";
 import { summarize } from "@/lib/music/piece-utils";
 import { useProgress } from "@/lib/store/progress";
@@ -22,20 +23,32 @@ const subscribeHash = (cb: () => void) => {
 
 export function LessonView({ id }: { id: string }) {
   // key: đổi bài thì quay về bước đầu
-  return <Lesson key={id} id={id} />;
+  // chờ nạp tiến độ: để mở đúng chỗ đã dừng và không ghi đè dữ liệu đã lưu
+  return useHydrated() ? <Lesson key={id} id={id} /> : null;
 }
 
 function Lesson({ id }: { id: string }) {
   const lesson = LESSON_BY_ID[id];
-  const { pieces, lessonsDone, completeLesson } = useProgress();
+  const { pieces, lessonsDone, completeLesson, visitLesson, setLessonStep } = useProgress();
+  const savedStep = useProgress((s) => s.lessonStep[id]);
   const prog = lessonProgress(lesson, pieces, lessonsDone);
   const next = nextLessonAfter(id);
   const hash = useSyncExternalStore(subscribeHash, () => window.location.hash, () => "");
   const [picked, setPicked] = useState<number | null>(null);
   const [solved, setSolved] = useState<ReadonlySet<number>>(new Set());
   const last = lesson.concepts.length;
-  const step = picked ?? (hash === PRACTICE_HASH ? last : 0);
+  const step = picked ?? (hash === PRACTICE_HASH ? last : Math.min(savedStep ?? 0, last));
   const concept = lesson.concepts[step];
+  const go = (i: number) => {
+    setPicked(i);
+    setLessonStep(id, i);
+  };
+
+  useEffect(() => visitLesson(id), [id, visitLesson]);
+  // vào thẳng phần thực hành bằng liên kết thì cũng nhớ bước đó
+  useEffect(() => {
+    if (hash === PRACTICE_HASH) setLessonStep(id, last);
+  }, [hash, id, last, setLessonStep]);
 
   return (
     <div className="mx-auto max-w-4xl space-y-6 p-4 md:p-8">
@@ -61,7 +74,7 @@ function Lesson({ id }: { id: string }) {
               type="button"
               aria-label={i === last ? "Thực hành" : `Bước ${i + 1}: ${lesson.concepts[i].title}`}
               aria-current={i === step ? "step" : undefined}
-              onClick={() => setPicked(i)}
+              onClick={() => go(i)}
               className="flex-1 py-2"
             >
               <span
@@ -79,10 +92,10 @@ function Lesson({ id }: { id: string }) {
         <>
           <ConceptStep key={step} concept={concept} onSolved={() => setSolved((s) => new Set(s).add(step))} />
           <div className="flex items-center justify-between gap-3 border-t pt-4">
-            <Button variant="ghost" disabled={step === 0} onClick={() => setPicked(step - 1)}>
+            <Button variant="ghost" disabled={step === 0} onClick={() => go(step - 1)}>
               <ArrowLeft className="size-4" /> Bước trước
             </Button>
-            <Button size="lg" variant={solved.has(step) || !concept.visual ? "default" : "outline"} onClick={() => setPicked(step + 1)}>
+            <Button size="lg" variant={solved.has(step) || !concept.visual ? "default" : "outline"} onClick={() => go(step + 1)}>
               {step + 1 === last ? "Sang thực hành" : "Bước tiếp"} <ArrowRight className="size-4" />
             </Button>
           </div>
@@ -91,15 +104,9 @@ function Lesson({ id }: { id: string }) {
       <>
       <section className="space-y-4">
         <h2 className="text-3xl font-extrabold">Thực hành</h2>
+        <LessonDrills lesson={lesson} />
         {lesson.exercises.map((ex, i) => {
-          if (ex.kind === "drill") {
-            return (
-              <div key={ex.drill.id} className="space-y-2">
-                <h3 className="text-sm font-medium text-muted-foreground">{ex.drill.title}</h3>
-                <NoteDrill drill={ex.drill} />
-              </div>
-            );
-          }
+          if (ex.kind === "drill") return null;
           if (ex.kind === "link") {
             return (
               <Button key={i} asChild size="lg">
@@ -177,5 +184,3 @@ function Lesson({ id }: { id: string }) {
     </div>
   );
 }
-
-export { drillStatKey };

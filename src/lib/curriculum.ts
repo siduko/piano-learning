@@ -12,7 +12,7 @@ export interface Concept {
   task?: { prompt: string; options: number[][] };
 }
 
-export type DrillKind = "staff" | "name" | "interval" | "chord";
+export type DrillKind = "staff" | "name" | "letter" | "convert" | "interval" | "chord";
 
 export interface DrillConfig {
   id: string;
@@ -96,6 +96,37 @@ export const LESSONS: Lesson[] = [
     ],
   },
   {
+    id: "letter-names",
+    level: 1,
+    title: "C D E: đổi từ Đô Rê Mi",
+    goal: "Nhìn chữ cái là tìm được phím, không phải dịch nhẩm.",
+    minutes: 15,
+    concepts: [
+      {
+        title: "Cùng một phím, hai cách gọi",
+        body: "C = Đô, D = Rê, E = Mi, F = Fa, G = Sol, A = La, B = Si. Bảng chữ cái không bắt đầu từ Đô: Đô là C, đi hết tới G thì quay lại A (La), B (Si), rồi mới tới C.",
+        visual: { type: "keys", lo: 60, hi: 71, accents: accent([60, 62, 64], BLUE), caption: "C D E = Đô Rê Mi" },
+        task: { prompt: "Bấm C, D và E trong cùng một quãng tám", options: [[48, 50, 52], [60, 62, 64], [72]] },
+      },
+      {
+        title: "Ba cái mốc: C, F, A",
+        body: "Đừng đếm từ đầu mỗi lần. Nhớ ba mốc: C (Đô) ngay trái nhóm 2 phím đen, F (Fa) ngay trái nhóm 3 phím đen, A (La) giữa hai phím đen cuối của nhóm 3. Các chữ còn lại chỉ cách mốc một bước.",
+        visual: { type: "keys", lo: 60, hi: 71, accents: accent([60, 65, 69], AMBER), caption: "Ba mốc C, F, A" },
+        task: { prompt: "Bấm F và A trong cùng một quãng tám", options: [[53, 57], [65, 69]] },
+      },
+      {
+        title: "G – A – B: chỗ hay rối",
+        body: "G là Sol, A là La, B là Si. Mẹo: A là chữ đầu bảng chữ cái và trùng với âm “a” trong La. G đứng ngay trước A, giống Sol đứng ngay trước La.",
+        visual: { type: "keys", lo: 60, hi: 71, accents: accent([67, 69, 71], GREEN), caption: "G A B = Sol La Si" },
+        task: { prompt: "Bấm G, A và B trong cùng một quãng tám", options: [[55, 57, 59], [67, 69, 71]] },
+      },
+    ],
+    exercises: [
+      { kind: "drill", drill: { id: "cde-convert", title: "Đổi Đô Rê Mi ↔ C D E", kind: "convert", pool: [60, 62, 64, 65, 67, 69, 71], rounds: 14 } },
+      { kind: "drill", drill: { id: "cde-keys", title: "Thấy chữ cái, bấm phím", kind: "letter", pool: [60, 62, 64, 65, 67, 69, 71], anyOctave: true, rounds: 12 } },
+    ],
+  },
+  {
     id: "staff-treble",
     level: 1,
     title: "Khuông nhạc & khoá Sol",
@@ -139,6 +170,36 @@ export const LESSONS: Lesson[] = [
     exercises: [
       { kind: "drill", drill: { id: "bass-5", title: "Đọc nốt khoá Fa (Đô–Sol)", kind: "staff", clef: "bass", pool: [48, 50, 52, 53, 55], rounds: 12 } },
       { kind: "piece", pieceId: "c-position-lh" },
+    ],
+  },
+  {
+    id: "read-and-play",
+    level: 1,
+    title: "Đọc khuông nhạc rồi bấm đàn",
+    goal: "Nhìn một dòng nhạc ngắn và bấm đúng phím, đúng tay, đúng số phách.",
+    minutes: 25,
+    concepts: [
+      {
+        title: "Bốn câu hỏi cho mỗi nốt",
+        body: "1) Khoá nào? Khoá Sol là tay phải, khoá Fa là tay trái. 2) Nốt ở dòng hay khe nào? Đó là tên nốt. 3) Phím nào? Tìm trên đàn. 4) Hình nốt gì? Đen giữ 1 phách, trắng 2, tròn 4. Đọc từ trái sang phải.",
+        visual: { type: "staff", rh: "C4:q E4:q G4:q E4:q | C4:w", caption: "Bốn nốt đen, rồi một nốt tròn" },
+      },
+      {
+        title: "Nhớ vài nốt mốc trước",
+        body: "Đô giữa (C4): dòng kẻ phụ ngay dưới khuông Sol. Sol (G4): dòng 2, chỗ khoá Sol cuộn quanh. Đô cao (C5): khe thứ 3. Gặp nốt lạ thì đếm từ mốc gần nhất.",
+        visual: { type: "staff", rh: "C4:h G4:h | C5:w", caption: "Đô giữa · Sol · Đô cao" },
+      },
+      {
+        title: "Đi bước và nhảy",
+        body: "Từ dòng sang khe liền kề là đi một bước: bấm phím trắng kế bên. Từ dòng sang dòng (hoặc khe sang khe) là nhảy: bỏ qua một phím trắng. Nốt đi lên thì tay đi sang phải.",
+        visual: { type: "staff", rh: "C4:q D4:q E4:q F4:q | E4:q G4:q E4:q C4:q", caption: "Ô 1 đi bước, ô 2 nhảy" },
+      },
+    ],
+    exercises: [
+      { kind: "drill", drill: { id: "read-landmarks", title: "Nhận nốt mốc", kind: "staff", clef: "treble", pool: [60, 67, 72], rounds: 10 } },
+      { kind: "drill", drill: { id: "read-treble", title: "Đọc cả quãng tám khoá Sol", kind: "staff", clef: "treble", pool: WHITE_C4, rounds: 12 } },
+      { kind: "piece", pieceId: "c-position-rh" },
+      { kind: "piece", pieceId: "mary-lamb" },
     ],
   },
   {

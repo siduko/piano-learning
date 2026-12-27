@@ -32,7 +32,7 @@ function describe(id: string, history: Attempt[]) {
 
 export default function HomePage() {
   const ready = useHydrated();
-  const { pieces, lessonsDone, history } = useProgress();
+  const { pieces, lessonsDone, history, lastLesson } = useProgress();
   const connected = useMidi((s) => s.inputs.length > 0);
   const labels = useSettings((s) => s.noteLabels);
   const pressed = usePressedKeys();
@@ -43,10 +43,10 @@ export default function HomePage() {
   useEffect(() => pianoInput.subscribe((e) => e.type === "on" && setNote(e.midi)), []);
 
   const done = new Set(LESSONS.filter((l) => lessonProgress(l, pieces, lessonsDone).complete).map((l) => l.id));
-  const next = nextLesson(pieces, lessonsDone);
+  const next = nextLesson(pieces, lessonsDone, lastLesson);
   const selected = LESSONS.find((l) => l.id === picked) ?? next ?? LESSONS[0];
   const reviews = ready ? reviewQueue(pieces) : [];
-  const tips = recommend(pieces, lessonsDone, history, connected).filter((r) => r.id !== "next" && !r.id.startsWith("review-"));
+  const tips = recommend(pieces, lessonsDone, history, connected, lastLesson).filter((r) => r.id !== "next" && !r.id.startsWith("review-"));
 
   return (
     <div className="mx-auto max-w-6xl space-y-12 p-4 md:p-8">
@@ -58,12 +58,12 @@ export default function HomePage() {
         <PianoDock view={kb} height={180} labels={labels} pressed={pressed} marks={new Map([[note, { hand: "right" as const }]])} />
         <div data-focus-hide className="flex flex-wrap items-center gap-4 border-b pb-6">
           <div className="min-w-0 flex-1 basis-72">
-            <p className="text-lg font-semibold">{next ? `Tiếp theo: ${next.title}` : "Bạn đã xong cả lộ trình"}</p>
+            <p className="text-lg font-semibold">{next ? `${next.id === lastLesson ? "Đang học" : "Tiếp theo"}: ${next.title}` : "Bạn đã xong cả lộ trình"}</p>
             <p className="text-muted-foreground">{next ? `${next.minutes} phút · ${next.goal}` : "Chọn một bản nhạc để chơi tiếp."}</p>
           </div>
           <DailyGoal />
           <Button asChild size="lg" className="h-13 px-7">
-            <Link href={next ? `/learn/${next.id}/` : "/library"}>{next ? "Vào bài học" : "Mở thư viện"}</Link>
+            <Link href={next ? `/learn/${next.id}/` : "/library"}>{next ? (next.id === lastLesson ? "Học tiếp" : "Vào bài học") : "Mở thư viện"}</Link>
           </Button>
         </div>
       </section>

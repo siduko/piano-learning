@@ -9,14 +9,15 @@ import { SkillMap } from "@/components/learn/skill-map";
 import { Segmented } from "@/components/segmented";
 import { Badge } from "@/components/ui/badge";
 import { LESSONS, LEVELS, lessonProgress } from "@/lib/curriculum";
+import { nextLesson } from "@/lib/recommend";
 import { useProgress } from "@/lib/store/progress";
 import { cn } from "@/lib/utils";
 import type { Level } from "@/lib/music/types";
 
 export default function LearnPage() {
-  const { pieces, lessonsDone } = useProgress();
+  const { pieces, lessonsDone, lastLesson } = useProgress();
   const [view, setView] = useState<"map" | "list">("map");
-  const firstOpen = LESSONS.find((l) => !lessonProgress(l, pieces, lessonsDone).complete)?.id;
+  const firstOpen = nextLesson(pieces, lessonsDone, lastLesson)?.id;
 
   return (
     <div className="mx-auto max-w-4xl space-y-8 p-4 md:p-8">
@@ -81,7 +82,7 @@ export default function LearnPage() {
                           {p.ok}/{p.total} bài tập
                         </Badge>
                       ) : null}
-                      {l.id === firstOpen ? <Badge>Tiếp theo</Badge> : null}
+                      {l.id === firstOpen ? <Badge>{l.id === lastLesson ? "Đang học" : "Tiếp theo"}</Badge> : null}
                     </div>
                   </div>
                 </Link>

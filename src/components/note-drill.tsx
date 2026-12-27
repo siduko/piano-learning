@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { CheckCircle2, RotateCcw, XCircle } from "lucide-react";
+import { ArrowRight, CheckCircle2, RotateCcw, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import type { FlashKind, KeyMark } from "@/components/piano-keyboard";
@@ -26,7 +26,12 @@ interface Question {
   /** hiển thị trên khuông */
   show?: { midi: number[]; clef: "treble" | "bass" };
   anyOctave: boolean;
+  /** trả lời bằng nút thay vì bấm đàn */
+  choices?: string[];
+  answer?: string;
 }
+
+const WHITE_PITCHES = [60, 62, 64, 65, 67, 69, 71];
 
 function pick<T>(arr: T[]) {
   return arr[Math.floor(Math.random() * arr.length)];
@@ -56,6 +61,27 @@ function build(d: DrillConfig): Question {
       anyOctave: !!d.anyOctave,
     };
   }
+  if (d.kind === "letter") {
+    const m = pick(d.pool);
+    return {
+      targets: [m],
+      prompt: `Bấm nốt ${noteName(m, fifths, false)}`,
+      sub: d.anyOctave ? "Ở bất kỳ quãng tám nào" : `Quãng tám ${Math.floor(m / 12) - 1}`,
+      anyOctave: !!d.anyOctave,
+    };
+  }
+  if (d.kind === "convert") {
+    const m = pick(d.pool);
+    const toLetter = Math.random() < 0.5;
+    const name = (n: number) => (toLetter ? noteName(n, 0, false) : noteNameVi(n));
+    return {
+      targets: [],
+      prompt: toLetter ? `${noteNameVi(m)} là chữ nào?` : `${noteName(m, 0, false)} đọc là gì?`,
+      choices: WHITE_PITCHES.map(name),
+      answer: name(m),
+      anyOctave: true,
+    };
+  }
   if (d.kind === "interval") {
     const root = pick(d.pool);
     const iv = pick(d.intervals ?? [4, 7]);
@@ -78,16 +104,19 @@ function build(d: DrillConfig): Question {
   };
 }
 
-export function NoteDrill({ drill }: { drill: DrillConfig }) {
+export function NoteDrill({ drill, onNext }: { drill: DrillConfig; onNext?: () => void }) {
   const rounds = drill.rounds ?? 10;
   const labels = useSettings((s) => s.noteLabels);
   const best = useProgress((s) => s.pieces[drillStatKey(drill.id)]?.best);
   const addAttempt = useProgress((s) => s.addAttempt);
+  const saveDrillRun = useProgress((s) => s.saveDrillRun);
+  // làm tiếp câu đang dở (component chỉ dựng sau khi tiến độ đã nạp)
+  const [saved] = useState(() => useProgress.getState().drillRun[drill.id]);
   const pressed = usePressedKeys();
 
   const [q, setQ] = useState<Question>(() => makeQuestion(drill));
-  const [index, setIndex] = useState(0);
-  const [firstTry, setFirstTry] = useState(0);
+  const [index, setIndex] = useState(saved && saved.index < rounds ? saved.index : 0);
+  const [firstTry, setFirstTry] = useState(saved && saved.index < rounds ? saved.firstTry : 0);
   const [wrongNow, setWrongNow] = useState(0);
   const [done, setDone] = useState<{ score: number; seconds: number } | null>(null);
   const [flash, setFlash] = useState<Map<number, FlashKind>>(new Map());
@@ -107,18 +136,21 @@ export function NoteDrill({ drill }: { drill: DrillConfig }) {
     setWrongNow(0);
     setDone(null);
     started.current = performance.now();
-  }, [drill]);
+    saveDrillRun(drill.id, null);
+  }, [drill, saveDrillRun]);
 
   useEffect(() => {
-    started.current = performance.now();
-  }, []);
+    started.current = performance.now() - (saved?.seconds ?? 0) * 1000;
+  }, [saved]);
 
   const advance = useCallback(
     (correctFirst: boolean) => {
       const nextFirst = firstTry + (correctFirst ? 1 : 0);
+      const spent = Math.round((performance.now() - started.current) / 1000);
+      saveDrillRun(drill.id, index + 1 >= rounds ? null : { index: index + 1, firstTry: nextFirst, seconds: spent });
       if (index + 1 >= rounds) {
         const score = Math.round((nextFirst / rounds) * 100);
-        const seconds = Math.round((performance.now() - started.current) / 1000);
+        const seconds = spent;
         setFirstTry(nextFirst);
         setDone({ score, seconds });
         blip("done");
@@ -139,7 +171,7 @@ export function NoteDrill({ drill }: { drill: DrillConfig }) {
       setWrongNow(0);
       setQ((prev) => makeQuestion(drill, prev));
     },
-    [firstTry, index, rounds, drill, addAttempt],
+    [firstTry, index, rounds, drill, addAttempt, saveDrillRun],
   );
 
   const qRef = useRef(q);
@@ -156,6 +188,7 @@ export function NoteDrill({ drill }: { drill: DrillConfig }) {
         const { done: finished, advance: adv, wrongNow: w } = stateRef.current;
         if (finished) return;
         const cur = qRef.current;
+        if (cur.choices) return;
         const match = (m: number, t: number) => (cur.anyOctave ? m % 12 === t % 12 : m === t);
         const ok = cur.targets.some((t) => match(e.midi, t));
         const flashKey = e.midi;
@@ -194,6 +227,16 @@ export function NoteDrill({ drill }: { drill: DrillConfig }) {
   }, [wrongNow, q]);
   const kb = useKeyboardView(range, hints.size ? hints.keys() : pressed);
 
+  const choose = (c: string) => {
+    if (c === q.answer) {
+      blip("ok");
+      advance(wrongNow === 0);
+    } else {
+      blip("bad");
+      setWrongNow((n) => n + 1);
+    }
+  };
+
   if (done) {
     return (
       <div data-focus-root className="space-y-4 rounded-xl border bg-card p-6 text-center">
@@ -203,9 +246,16 @@ export function NoteDrill({ drill }: { drill: DrillConfig }) {
           {firstTry}/{rounds} nốt đúng ngay lần đầu · {done.seconds}s
           {done.score >= 80 ? " — đạt yêu cầu!" : " — cần ≥ 80% để hoàn thành, thử lại nhé."}
         </p>
-        <Button onClick={reset}>
-          <RotateCcw className="size-4" /> Làm lại
-        </Button>
+        <div className="flex flex-wrap justify-center gap-2">
+          <Button variant={onNext && done.score >= 80 ? "outline" : "default"} onClick={reset}>
+            <RotateCcw className="size-4" /> Làm lại
+          </Button>
+          {onNext ? (
+            <Button variant={done.score >= 80 ? "default" : "outline"} onClick={onNext}>
+              Bài kiểm tra tiếp <ArrowRight className="size-4" />
+            </Button>
+          ) : null}
+        </div>
       </div>
     );
   }
@@ -227,13 +277,23 @@ export function NoteDrill({ drill }: { drill: DrillConfig }) {
           {q.sub ? <p className="text-sm text-muted-foreground">{q.sub}</p> : null}
           {wrongNow > 0 ? (
             <p className="mt-1 flex items-center justify-center gap-1 text-sm text-bad md:justify-start">
-              <XCircle className="size-4" /> Chưa đúng{wrongNow >= 2 ? " — phím đúng đã sáng lên" : ", thử lại"}
+              <XCircle className="size-4" /> Chưa đúng{wrongNow >= 2 ? (q.choices ? " — đáp án đúng đã sáng lên" : " — phím đúng đã sáng lên") : ", thử lại"}
             </p>
           ) : null}
         </div>
       </div>
 
-      <PianoDock view={kb} marks={hints} flashes={flash} pressed={pressed} labels={labels} height={140} />
+      {q.choices ? (
+        <div className="flex flex-wrap justify-center gap-2">
+          {q.choices.map((c) => (
+            <Button key={c} size="lg" variant={wrongNow >= 2 && c === q.answer ? "default" : "outline"} className="min-w-14 text-lg" onClick={() => choose(c)}>
+              {c}
+            </Button>
+          ))}
+        </div>
+      ) : (
+        <PianoDock view={kb} marks={hints} flashes={flash} pressed={pressed} labels={drill.kind === "letter" ? "blank" : labels} height={140} />
+      )}
     </div>
   );
 }

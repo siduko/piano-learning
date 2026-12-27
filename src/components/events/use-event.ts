@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen, Bell, Candy, Gamepad2, Gift, GraduationCap, Home, Library, Music, Piano, Snowflake, TreePine, type LucideIcon } from "lucide-react";
+import { BookOpen, Bell, CalendarDays, Candy, Gamepad2, Gift, GraduationCap, Home, Library, Music, PartyPopper, Piano, Rocket, Snowflake, Sparkle, Sparkles, TreePine, Trophy, type LucideIcon } from "lucide-react";
 import { resolveEvent, type EventId } from "@/lib/events";
 import { useHydrated } from "@/lib/hooks";
 import { useSettings } from "@/lib/store/settings";
@@ -26,4 +26,5 @@ const BASE: Record<NavKey, LucideIcon> = { home: Home, learn: GraduationCap, lib
 export const EVENT_LOOKS: Record<EventId, EventLook> = {
   classic: { emblem: Piano, nav: BASE },
   noel: { emblem: Snowflake, particle: Snowflake, nav: { home: TreePine, learn: Gift, library: BookOpen, studio: Bell, games: Candy } },
+  newyear: { emblem: PartyPopper, particle: Sparkle, nav: { home: PartyPopper, learn: Rocket, library: CalendarDays, studio: Sparkles, games: Trophy } },
 };

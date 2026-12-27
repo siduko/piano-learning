@@ -26,12 +26,30 @@ export interface PieceStat {
   bestTempo: number;
 }
 
+/** Bài kiểm tra đang làm dở. */
+export interface DrillRun {
+  index: number;
+  firstTry: number;
+  seconds: number;
+}
+
 interface ProgressState {
   lessonsDone: string[];
   pieces: Record<string, PieceStat>;
   history: Attempt[];
   /** yyyy-mm-dd → giây luyện tập */
   daily: Record<string, number>;
+  /** bài học mở gần nhất */
+  lastLesson: string | null;
+  /** bước đang học của từng bài */
+  lessonStep: Record<string, number>;
+  /** bài kiểm tra đang chọn của từng bài */
+  lessonDrill: Record<string, string>;
+  drillRun: Record<string, DrillRun>;
+  visitLesson: (id: string) => void;
+  setLessonStep: (id: string, step: number) => void;
+  setLessonDrill: (id: string, drillId: string) => void;
+  saveDrillRun: (drillId: string, run: DrillRun | null) => void;
   addAttempt: (a: Attempt) => void;
   completeLesson: (id: string) => void;
   addSeconds: (s: number) => void;
@@ -48,6 +66,20 @@ export const useProgress = create<ProgressState>()(
       pieces: {},
       history: [],
       daily: {},
+      lastLesson: null,
+      lessonStep: {},
+      lessonDrill: {},
+      drillRun: {},
+      visitLesson: (id) => set({ lastLesson: id }),
+      setLessonStep: (id, step) => set((s) => ({ lessonStep: { ...s.lessonStep, [id]: step } })),
+      setLessonDrill: (id, drillId) => set((s) => ({ lessonDrill: { ...s.lessonDrill, [id]: drillId } })),
+      saveDrillRun: (drillId, run) =>
+        set((s) => {
+          const drillRun = { ...s.drillRun };
+          if (run) drillRun[drillId] = run;
+          else delete drillRun[drillId];
+          return { drillRun };
+        }),
       addAttempt: (a) =>
         set((s) => {
           const prev = s.pieces[a.pieceId];
@@ -72,7 +104,7 @@ export const useProgress = create<ProgressState>()(
         }),
       completeLesson: (id) => set((s) => (s.lessonsDone.includes(id) ? s : { lessonsDone: [...s.lessonsDone, id] })),
       addSeconds: (sec) => set((s) => ({ daily: { ...s.daily, [dayKey()]: (s.daily[dayKey()] ?? 0) + sec } })),
-      reset: () => set({ lessonsDone: [], pieces: {}, history: [], daily: {} }),
+      reset: () => set({ lessonsDone: [], pieces: {}, history: [], daily: {}, lastLesson: null, lessonStep: {}, lessonDrill: {}, drillRun: {} }),
     }),
     { name: "piano:progress", skipHydration: true },
   ),

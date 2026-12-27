@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { ChevronLeft, ChevronRight, Maximize, Minimize, SlidersHorizontal } from "lucide-react";
+import { ChevronLeft, ChevronRight, Map as MapIcon, Maximize, Minimize, SlidersHorizontal } from "lucide-react";
 import { PianoKeyboard } from "@/components/piano-keyboard";
+import { KeyMap } from "@/components/piano/key-map";
 import type { KeyboardView } from "@/components/piano/use-keyboard-view";
 import { Segmented } from "@/components/segmented";
 import { Button } from "@/components/ui/button";
@@ -43,6 +44,7 @@ type Props = Omit<React.ComponentProps<typeof PianoKeyboard>, "lo" | "hi" | "onD
 export function PianoDock({ view, focusActions, height = 150, className, ...keyboard }: Props) {
   const zoom = useSettings((s) => s.keyZoom);
   const setSettings = useSettings((s) => s.set);
+  const keyMap = useSettings((s) => s.keyMap);
   const show = useWindows((s) => s.show);
   const focus = useFocus((s) => s.mode);
   const setFocus = useFocus((s) => s.set);
@@ -76,6 +78,7 @@ export function PianoDock({ view, focusActions, height = 150, className, ...keyb
       className={cn("flex w-full min-w-0 flex-col gap-1", className)}
       onPointerDown={() => void unlockAudio()}
     >
+      {keyMap ? <KeyMap lo={view.lo} hi={view.hi} marks={keyboard.marks} pressed={keyboard.pressed} blank={keyboard.labels === "blank"} /> : null}
       <PianoKeyboard
         {...keyboard}
         lo={view.lo}
@@ -118,6 +121,16 @@ export function PianoDock({ view, focusActions, height = 150, className, ...keyb
               </option>
             ))}
           </select>
+          <Button
+            variant={keyMap ? "secondary" : "outline"}
+            size="sm"
+            className="h-8 gap-1 px-2 text-xs"
+            aria-pressed={keyMap}
+            aria-label="Bản đồ 88 phím"
+            onClick={() => setSettings({ keyMap: !keyMap })}
+          >
+            <MapIcon className="size-4" /> <span className="hidden sm:inline">88 phím</span>
+          </Button>
           <div className="flex" role="group" aria-label="Pedal">
             {PEDALS.map((p) => (
               <Button
