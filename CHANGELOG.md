@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.8.0 — 2026-12-27
+
+- feat: bản đồ 88 phím, bài C D E và đọc khuông nhạc, nhớ chỗ đang học, theme Năm mới, cài đặt chia tab; sửa lỗi hai bài kiểm tra cùng chấm (6ad99f4)
+
 ## v0.7.1 — 2026-12-24
 
 - fix: thác nốt không bị bản nhạc ép mất chỗ ở màn hình thấp (9c07174)
