@@ -33,7 +33,7 @@
     "tslib": "^2.9.1",
     "tw-animate-css": "^1.5.0",
     "vexflow": "^5.12.0",
-    "zustand": "^5.1.0"
+    "zustand": "^5.1.1"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.5",
