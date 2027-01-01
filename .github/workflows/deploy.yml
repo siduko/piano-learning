@@ -26,7 +26,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck && pnpm lint && pnpm test
-      - uses: actions/configure-pages@v5
+      - uses: actions/configure-pages@v6
       - name: Build (static export)
         env:
           # https://<user>.github.io/<repo>/  → basePath=/<repo>;  <user>.github.io → rỗng
